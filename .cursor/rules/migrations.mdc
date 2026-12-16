@@ -1,0 +1,15 @@
+---
+description: Rules for new Supabase SQL migrations and their SQL tests
+globs: supabase/migrations/**
+alwaysApply: false
+---
+Follow AGENTS.md; this adds only what is specific to these files.
+
+- Add a new file named `YYYYMMDDHHMMSS_<topic>.sql`, later than the newest one. Never edit or rename a file already on `master`.
+- Never apply it yourself. Edoardo applies migrations to production by hand.
+- New table, view or function: `revoke all ... from public, anon, authenticated`, then grant only what is needed.
+- `security definer` functions: `set search_path = pg_catalog, public`. Admin RPCs start with `if not console.is_console_admin() then raise exception 'admin role required';`.
+- Trigger functions: revoke EXECUTE from `public`, `anon` and `authenticated`.
+- Replacing a public view: keep `security_barrier`, restore its grants and `COMMENT ON VIEW` (see `docs/security.md`).
+- Add or extend a test in `supabase/tests/`. Add a new test file to the `sql` job in `.github/workflows/admin-console.yml`, or CI never runs it.
+- Run the SQL tests (AGENTS.md → Commands) before opening the PR.

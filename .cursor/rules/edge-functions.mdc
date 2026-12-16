@@ -1,0 +1,14 @@
+---
+description: Rules for the Supabase Edge Functions (the public read-only MCP server)
+globs: supabase/functions/**
+alwaysApply: false
+---
+Follow AGENTS.md; this adds only what is specific to these files.
+
+- This is Deno, not Node. Imports use pinned `npm:` or `jsr:` specifiers, or relative paths ending in `.ts`.
+- Check with `deno check --node-modules-dir=auto supabase/functions/mcp/index.ts` (Deno v2.9.9, as in `.github/workflows/mcp-function.yml`).
+- The function uses only `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Never read the service-role key or add a client that uses it.
+- It reads only the views in `ALLOWED_VIEWS` (`_shared/constants.ts`). Its one RPC is `mcp_rate_hit`, for rate limiting. No other writes.
+- Tool output keeps `not_legal_advice` and `untrusted_content_notice`. Unknown input fields stay rejected.
+- Change `docs/mcp-server.md` and the `tests/mcp-*.test.ts` files in the same PR when behaviour changes.
+- Never deploy. Edoardo deploys by hand after merge.

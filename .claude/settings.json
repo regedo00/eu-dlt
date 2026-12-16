@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm run build)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npm ci)",
+      "Bash(deno check:*)",
+      "Bash(python3 -m unittest:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(supabase db push:*)",
+      "Bash(git push origin master)",
+      "Bash(git push --force:*)"
+    ]
+  }
+}

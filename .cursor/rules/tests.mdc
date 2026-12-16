@@ -1,0 +1,13 @@
+---
+description: Rules for the Node unit tests in tests/
+globs: tests/**
+alwaysApply: false
+---
+Follow AGENTS.md; this adds only what is specific to these files.
+
+- Tests use `node:test` and `node:assert/strict` and run through `tsx`: `npm test` runs `tests/*.test.ts`. Do not add another test framework.
+- Name a new file `tests/<topic>.test.ts` so `npm test` picks it up.
+- Test behaviour through exported functions and their results, not private helpers or implementation details.
+- No network and no real database. Tests must pass offline without a `.env` file.
+- Test files are type-checked too: keep `npx tsc --noEmit` at exit 0.
+- Put the new test count in the PR body.

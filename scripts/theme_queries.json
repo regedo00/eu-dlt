@@ -1,0 +1,1577 @@
+{
+  "defaults": {
+    "max_new_sources_per_query": 10,
+    "weekly_new_sources_cap": 80,
+    "monthly_spend_cap_usd": 40
+  },
+  "relevance_filter": {
+    "enabled": true,
+    "home_keep_hosts": [
+      "21x.eu",
+      "clearstream.com",
+      "deutsche-boerse.com",
+      "euroclear.com",
+      "euronext.com",
+      "six-group.com",
+      "eurex.com",
+      "lch.com",
+      "kfw.de",
+      "eib.org",
+      "iso.org"
+    ],
+    "hub_segments": [
+      "news",
+      "press-releases",
+      "press-release",
+      "newsroom",
+      "news-insights",
+      "press-news",
+      "esma-news",
+      "publications",
+      "publication",
+      "reports",
+      "consultation-responses",
+      "consultations",
+      "position-papers",
+      "capital-markets",
+      "our-work",
+      "events",
+      "agenda",
+      "contact",
+      "careers",
+      "sitemap",
+      "search",
+      "governance-structure",
+      "board-of-supervisors",
+      "strategy-and-work-programme",
+      "internal-organisation",
+      "comunicaciones-publicas",
+      "notasprensa"
+    ],
+    "agenda_stem_regex": "^(?:(?:get|download|view)[-_]?)?agenda(?:[-_]?pdf)?$|^(?:.*[-_])agenda(?:[-_]?pdf)?$",
+    "protected_hosts": [
+      "eur-lex.europa.eu",
+      "publications.europa.eu"
+    ],
+    "protected_path_substrings": [
+      "/legal-content/",
+      "/eli/",
+      "celex",
+      "/sites/default/files/",
+      "/library/",
+      "/press/pr/",
+      "/press/govcdec/",
+      "/press/key/",
+      "/doc/document/",
+      "/regdata/",
+      "/doceo/document/",
+      "/publications-data/",
+      "/commission/presscorner/detail/"
+    ],
+    "specific_title_regex": "\\b(?:19|20)\\d{2}\\b|\\b\\d{2,}/\\d{2,}\\b|\\bESMA\\d|\\bQ&A|\\bST \\d"
+  },
+  "themes": [
+    {
+      "theme_slug": "pilot-regime",
+      "topic_label": "DLT Pilot Regime",
+      "enabled": true,
+      "legacy_query_names": [
+        "dltpr"
+      ],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be"
+      ],
+      "path_rules": {
+        "esma.europa.eu": {
+          "any_of_substrings": [
+            "/dlt"
+          ],
+          "exact": [
+            "/esmas-activities/digital-finance-and-innovation/dlt-pilot-regime",
+            "/sites/default/files/2026-01/Authorised_DLT_Market_Infrastructures.pdf"
+          ]
+        },
+        "eur-lex.europa.eu": {
+          "any_of_substrings": [
+            "2022/858",
+            "32022R0858"
+          ]
+        }
+      },
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official documents on the EU DLT Pilot Regime: ESMA report, Commission review or amendment proposal, permissions granted to DLT MTFs and DLT TSSs in 2025-2026.",
+          "keywords": [
+            "DLT pilot regime permission granted 2026",
+            "granted DLT TSS permission 2026"
+          ]
+        },
+        {
+          "objective": "Find official documents on the EU DLT Pilot Regime: ESMA report, Commission review or amendment proposal, permissions granted to DLT MTFs and DLT TSSs in 2025-2026.",
+          "keywords": [
+            "Regulation 2022/858 amendment threshold",
+            "DLT pilot regime amendment Parliament ECON vote"
+          ]
+        },
+        {
+          "objective": "Find official documents on the EU DLT Pilot Regime: ESMA report, Commission review or amendment proposal, permissions granted to DLT MTFs and DLT TSSs in 2025-2026.",
+          "keywords": [
+            "site:esma.europa.eu DLT pilot regime",
+            "ESMA DLT pilot regime 2026 statement"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "mica",
+      "topic_label": "MiCA",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official ESMA, EBA and Commission documents on MiCA implementation and review that concern DLT market infrastructure, settlement or supervision.",
+          "keywords": [
+            "MiCA review Commission report",
+            "ESMA EBA joint report recent developments crypto-assets"
+          ]
+        },
+        {
+          "objective": "Find official ESMA, EBA and Commission documents on MiCA implementation and review that concern DLT market infrastructure, settlement or supervision.",
+          "keywords": [
+            "MiCA transitional period end July 2026",
+            "Article 142 MiCA report DeFi lending staking"
+          ]
+        },
+        {
+          "objective": "Find official ESMA, EBA and Commission documents on MiCA implementation and review that concern DLT market infrastructure, settlement or supervision.",
+          "keywords": [
+            "MiCA DLT Pilot Regime interplay",
+            "ESMA peer review CASP authorisation Malta"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "misp",
+      "topic_label": "Market Integration & Supervision Package",
+      "enabled": true,
+      "legacy_query_names": [
+        "misp"
+      ],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "afme.eu",
+        "fese.eu",
+        "efama.org"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "2026 position papers on the MISP by industry associations and national authorities",
+          "keywords": [
+            "AFME market integration package response 2026",
+            "FESE ECSDA market integration package position"
+          ]
+        },
+        {
+          "objective": "November 2026 ECON votes or reports and Council or trilogue progress on COM(2025) 943 and COM(2025) 942",
+          "keywords": [
+            "ECON vote market integration package November 2026",
+            "Master Regulation market integration trilogue"
+          ]
+        },
+        {
+          "objective": "Find official documents on the market integration and supervision package: Council and Parliament progress, impact assessment, and positions of ESMA and national authorities.",
+          "keywords": [
+            "Council market integration package mandate negotiations Parliament",
+            "AMF BaFin market integration package ESMA supervision position"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "csdr",
+      "topic_label": "CSDR",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "legislation.gov.uk",
+        "gov.uk",
+        "admin.ch"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official ESMA and Commission documents on CSDR Refit and T+1 that mention DLT or tokenised securities.",
+          "keywords": [
+            "CSDR Refit ESMA technical standards",
+            "CSDR T+1 settlement cycle regulation"
+          ]
+        },
+        {
+          "objective": "Find official ESMA and Commission documents on CSDR Refit and T+1 that mention DLT or tokenised securities.",
+          "keywords": [
+            "ESMA report shortening settlement cycle",
+            "CSDR DLT central securities depositories"
+          ]
+        },
+        {
+          "objective": "Find official ESMA and Commission documents on CSDR Refit and T+1 that mention DLT or tokenised securities.",
+          "keywords": [
+            "UK T+1 settlement 11 October 2027",
+            "EU T+1 Industry Committee governance"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "mifid",
+      "topic_label": "MiFID II / MiFIR",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find ESMA and Commission documents on how MiFID II and MiFIR apply to tokenised financial instruments and DLT trading venues.",
+          "keywords": [
+            "ESMA Q&A MiFID tokenised financial instruments",
+            "ESMA tokenised securities MiFID II trading venue"
+          ]
+        },
+        {
+          "objective": "Find ESMA and Commission documents on how MiFID II and MiFIR apply to tokenised financial instruments and DLT trading venues.",
+          "keywords": [
+            "MiFIR review 2024/791 DLT",
+            "Master Directive MiFID II DLT amendment"
+          ]
+        },
+        {
+          "objective": "Find ESMA and Commission documents on how MiFID II and MiFIR apply to tokenised financial instruments and DLT trading venues.",
+          "keywords": [
+            "publications.europa.eu cellar Regulation 2024/791",
+            "op.europa.eu 2024/791 MiFIR amending regulation pdf"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "settlement-finality",
+      "topic_label": "Settlement finality",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "legislation.gov.uk",
+        "gov.uk",
+        "admin.ch",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "bis.org",
+        "iosco.org",
+        "fsb.org",
+        "imf.org",
+        "oecd.org"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official documents on settlement finality and financial collateral rules and their application to DLT-based systems.",
+          "keywords": [
+            "Settlement Finality Regulation proposal DLT",
+            "Settlement Finality Directive DLT systems"
+          ]
+        },
+        {
+          "objective": "Find official documents on settlement finality and financial collateral rules and their application to DLT-based systems.",
+          "keywords": [
+            "ECB opinion settlement finality regulation",
+            "Council general approach settlement finality regulation"
+          ]
+        },
+        {
+          "objective": "Find official documents on settlement finality and financial collateral rules and their application to DLT-based systems.",
+          "keywords": [
+            "UK settlement finality regulations digital securities",
+            "settlement finality DLT CPMI"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "emir",
+      "topic_label": "EMIR",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "isda.org",
+        "eurex.com",
+        "lch.com",
+        "euronext.com"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "official ESMA, Commission, Council or Parliament documents 2024-2026 on EMIR clearing, margin or CCP collateral rules that address DLT, tokenisation or tokenised collateral",
+          "keywords": [
+            "EMIR 3 tokenised collateral",
+            "site:esma.europa.eu tokenised collateral CCP hearing"
+          ]
+        },
+        {
+          "objective": "ISDA, CCP operator (Eurex Clearing, LCH, Euronext Clearing) and Bank of England documents 2024-2026 on tokenised or DLT-based collateral for margin or clearing",
+          "keywords": [
+            "ISDA tokenized collateral margin",
+            "Eurex Clearing tokenised collateral"
+          ]
+        },
+        {
+          "objective": "official ESMA, Commission, Council or Parliament documents 2024-2026 on EMIR clearing, margin or CCP collateral rules that address DLT, tokenisation or tokenised collateral",
+          "keywords": [
+            "market integration package amends EMIR CCP supervision",
+            "Bank of England CCP tokenised collateral"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "licensing",
+      "topic_label": "Licensing & supervision",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "official NCA press releases 2024-2026 granting specific permissions under the DLT Pilot Regime (BaFin, Bank of Lithuania, AMF/ACPR, CNMV)",
+          "keywords": [
+            "BaFin DLT trading settlement permission",
+            "Bank of Lithuania Axiology DLT TSS permission"
+          ]
+        },
+        {
+          "objective": "official supervisory statements 2024-2026 on authorising and supervising DLT market infrastructures (AMF, AFM, ESMA opinions)",
+          "keywords": [
+            "AMF LISE DLT TSS autorisation",
+            "ESMA opinion DLT pilot regime permission"
+          ]
+        },
+        {
+          "objective": "official statements 2024-2026 on authorisation and supervision of DLT or crypto firms in UK, CH, NL, IE, MT",
+          "keywords": [
+            "FINMA licence SIX Digital Exchange CSD",
+            "AFM DNB supervision tokenisation DLT 2025"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "sandbox",
+      "topic_label": "Sandboxes & innovation hubs",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "legislation.gov.uk",
+        "gov.uk",
+        "digital-strategy.ec.europa.eu"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official pages and reports of regulatory sandboxes and innovation hubs that test DLT-based financial services in the EU, UK and Switzerland.",
+          "keywords": [
+            "Digital Securities Sandbox participants",
+            "Digital Securities Sandbox extension HM Treasury"
+          ]
+        },
+        {
+          "objective": "Find official pages and reports of regulatory sandboxes and innovation hubs that test DLT-based financial services in the EU, UK and Switzerland.",
+          "keywords": [
+            "regulatory sandbox DLT securities authority",
+            "Spain financial sandbox tokenisation cohort"
+          ]
+        },
+        {
+          "objective": "Find official pages and reports of regulatory sandboxes and innovation hubs that test DLT-based financial services in the EU, UK and Switzerland.",
+          "keywords": [
+            "Consob Banca d'Italia sperimentazione fintech DLT",
+            "Digital Securities Sandbox report 2026"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "siu",
+      "topic_label": "Savings & Investments Union",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official documents on the Savings and Investments Union that mention tokenisation, DLT or settlement.",
+          "keywords": [
+            "Savings and Investments Union communication tokenisation",
+            "Council conclusions savings investments union"
+          ]
+        },
+        {
+          "objective": "Find official documents on the Savings and Investments Union that mention tokenisation, DLT or settlement.",
+          "keywords": [
+            "COM(2025) 124 savings investments union"
+          ]
+        },
+        {
+          "objective": "Find official documents on the Savings and Investments Union that mention tokenisation, DLT or settlement.",
+          "keywords": [
+            "ECB savings investments union tokenisation speech"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "trading",
+      "topic_label": "Trading venues (DLT MTF / TSS)",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "2025-2026 operator press releases on go-live, first trades or first listings of EU DLT trading venues (21X, 360X, Axiology, LISE, Securitize)",
+          "keywords": [
+            "21X goes live first trade tokenized",
+            "360X DLT MTF first trade"
+          ]
+        },
+        {
+          "objective": "2025-2026 press releases on DLT trading venue launches and rulebooks (Axiology, Securitize, SIX Digital Exchange, Seturion)",
+          "keywords": [
+            "Axiology DLT TSS launch",
+            "Securitize Europe tokenized trading first"
+          ]
+        },
+        {
+          "objective": "2025-2026 press releases of 360X AG and LISE on launch, first listing or first trade",
+          "keywords": [
+            "360X first listing tokenized DLT MTF",
+            "LISE Lightning Stock Exchange first listing 2026"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "settlement",
+      "topic_label": "Settlement & post-trade",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official announcements and reports on DLT-based settlement and post-trade platforms in Europe, including links to central bank money.",
+          "keywords": [
+            "Clearstream D7 settlement T2S DLT 2026",
+            "Euroclear D-FMI settlement update 2026"
+          ]
+        },
+        {
+          "objective": "Find official announcements and reports on DLT-based settlement and post-trade platforms in Europe, including links to central bank money.",
+          "keywords": [
+            "Euronext Securities DLT settlement tokenised",
+            "Iberclear DLT tokenised settlement"
+          ]
+        },
+        {
+          "objective": "Find official announcements and reports on DLT-based settlement and post-trade platforms in Europe, including links to central bank money.",
+          "keywords": [
+            "Banque de France Euroclear Pythagore NEU CP DLT",
+            "SDX SIX wholesale CBDC settlement 2026"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "custody",
+      "topic_label": "Custody, CSDs & registers",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu",
+        "admin.ch"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official sources on DLT-based registers of securities and on CSDs and custodians that use DLT in Europe.",
+          "keywords": [
+            "crypto securities register BaFin",
+            "DLT securities register law 2025"
+          ]
+        },
+        {
+          "objective": "Find official sources on DLT-based registers of securities and on CSDs and custodians that use DLT in Europe.",
+          "keywords": [
+            "CSD DLT register launch",
+            "Clearstream crypto custody launch"
+          ]
+        },
+        {
+          "objective": "Find official sources on DLT-based registers of securities and on CSDs and custodians that use DLT in Europe.",
+          "keywords": [
+            "Luxembourg blockchain law control agent",
+            "Swiss ledger-based securities custody SIX SIS"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "interoperability",
+      "topic_label": "Interoperability & bridges to TARGET",
+      "enabled": true,
+      "legacy_query_names": [
+        "pontes-appia"
+      ],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt"
+      ],
+      "path_rules": {
+        "ecb.europa.eu": {
+          "any_of_substrings": [
+            "/paym/target/pontes/",
+            "/paym/dlt/appia/"
+          ]
+        }
+      },
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "2025-2026 ECB and Eurosystem NCB documents on Pontes and Appia (consultation feedback, Pontes technical documentation, Trigger, TIPS Hash-Link, DL3S)",
+          "keywords": [
+            "Appia consultation feedback summary ECB",
+            "Pontes technical documentation TARGET DLT"
+          ]
+        },
+        {
+          "objective": "2024-2026 central bank documents on linking DLT platforms with RTGS (Bank of England synchronisation, Banca d'Italia, Banque de France, SNB Helvetia)",
+          "keywords": [
+            "Bank of England RTGS synchronisation DLT",
+            "Banque de France interoperability DLT TARGET"
+          ]
+        },
+        {
+          "objective": "2025-2026 ECB and Eurosystem NCB documents on Pontes and Appia (consultation feedback, Pontes technical documentation, Trigger, TIPS Hash-Link, DL3S)",
+          "keywords": [
+            "Bundesbank Pontes trigger solution 2026",
+            "Banca d'Italia Pontes DLT interoperabilità"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "eu-blockchain-infrastructure",
+      "topic_label": "EU blockchain infrastructure",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "digital-strategy.ec.europa.eu"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official documents on EBSI, the European Blockchain Partnership, Europeum-EDIC and the European Blockchain Sandbox.",
+          "keywords": [
+            "Europeum-EDIC Commission implementing decision",
+            "EBSI Europeum EDIC 2025"
+          ]
+        },
+        {
+          "objective": "Find official documents on EBSI, the European Blockchain Partnership, Europeum-EDIC and the European Blockchain Sandbox.",
+          "keywords": [
+            "European Blockchain Sandbox best practices report"
+          ]
+        },
+        {
+          "objective": "Find official documents on EBSI, the European Blockchain Partnership, Europeum-EDIC and the European Blockchain Sandbox.",
+          "keywords": [
+            "site:digital-strategy.ec.europa.eu blockchain sandbox"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "wholesale-cb-money",
+      "topic_label": "Central bank money on DLT",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "bis.org",
+        "iosco.org",
+        "fsb.org",
+        "imf.org",
+        "oecd.org",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu",
+        "cdp.it",
+        "borsaitaliana.it"
+      ],
+      "path_rules": {
+        "cdp.it": {
+          "any_of_substrings": [
+            "digital",
+            "blockchain",
+            "tokeniz",
+            "pontes"
+          ]
+        },
+        "borsaitaliana.it": {
+          "any_of_substrings": [
+            "/digital-securities/"
+          ]
+        }
+      },
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "2025 ECB press releases on expanding DLT settlement in central bank money (two-track decision, single programme, exploratory work report)",
+          "keywords": [
+            "ECB decides expand settlement central bank money DLT 2025",
+            "Eurosystem single programme Pontes Appia July 2025"
+          ]
+        },
+        {
+          "objective": "2024-2026 SNB and BIS documents on wholesale CBDC, Project Helvetia Phase III and Project Agorá",
+          "keywords": [
+            "SNB Helvetia Phase III wholesale CBDC 2024",
+            "Project Agora private sector participants BIS"
+          ]
+        },
+        {
+          "objective": "2025 ECB press releases on expanding DLT settlement in central bank money (two-track decision, single programme, exploratory work report)",
+          "keywords": [
+            "ECB exploratory work report wholesale central bank money 2025",
+            "SNB wholesale CBDC pilot SDX 2026"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "tokenised-bonds",
+      "topic_label": "Tokenised & DLT-native bonds",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu",
+        "eib.org",
+        "kfw.de",
+        "cdp.it",
+        "borsaitaliana.it"
+      ],
+      "path_rules": {
+        "cdp.it": {
+          "any_of_substrings": [
+            "digital",
+            "blockchain",
+            "tokeniz",
+            "pontes"
+          ]
+        },
+        "borsaitaliana.it": {
+          "any_of_substrings": [
+            "/digital-securities/"
+          ]
+        }
+      },
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "2024-2026 issuer press releases of digital or DLT-native bonds by EIB, KfW and other European public issuers",
+          "keywords": [
+            "EIB digital bond 2025 press release",
+            "KfW digital bond blockchain eWpG"
+          ]
+        },
+        {
+          "objective": "2024-2026 press releases of digital bonds on SIX Digital Exchange or other Swiss, UK, Italian, Spanish or Nordic DLT platforms",
+          "keywords": [
+            "SIX Digital Exchange digital bond issuance 2025",
+            "digital bond issue Europe bank DLT 2026",
+            "emissione digital bond Decreto FinTech registro DLT"
+          ]
+        },
+        {
+          "objective": "2024-2026 issuer press releases of digital or DLT-native bonds by EIB, KfW and other European public issuers",
+          "keywords": [
+            "digital native bond Euroclear D-FMI 2025",
+            "Intesa Sanpaolo digital bond blockchain"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "tokenised-instruments",
+      "topic_label": "Tokenised financial instruments",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "efama.org"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official and industry-body documents on the tokenisation of funds, shares and money-market funds in Europe, including regulatory treatment.",
+          "keywords": [
+            "tokenised funds UCITS ESMA",
+            "tokenised money market fund Europe launch"
+          ]
+        },
+        {
+          "objective": "Find official and industry-body documents on the tokenisation of funds, shares and money-market funds in Europe, including regulatory treatment.",
+          "keywords": [
+            "FCA fund tokenisation policy statement",
+            "CSSF FAQ DLT investment funds"
+          ]
+        },
+        {
+          "objective": "Find official and industry-body documents on the tokenisation of funds, shares and money-market funds in Europe, including regulatory treatment.",
+          "keywords": [
+            "tokenised deposits EBA report",
+            "Bank of England tokenised deposits"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "stablecoins",
+      "topic_label": "Stablecoins & e-money tokens",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "bis.org",
+        "iosco.org",
+        "fsb.org",
+        "imf.org",
+        "oecd.org",
+        "admin.ch",
+        "legislation.gov.uk",
+        "gov.uk"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official EBA, ESMA, ECB, ESRB, FSB and BIS documents on stablecoins and e-money tokens under MiCA, including multi-issuance.",
+          "keywords": [
+            "e-money token MiCA EBA",
+            "stablecoin multi-issuance Commission MiCA"
+          ]
+        },
+        {
+          "objective": "Find official EBA, ESMA, ECB, ESRB, FSB and BIS documents on stablecoins and e-money tokens under MiCA, including multi-issuance.",
+          "keywords": [
+            "ECB stablecoins euro wholesale settlement",
+            "Bank of England systemic stablecoin policy statement"
+          ]
+        },
+        {
+          "objective": "Find official EBA, ESMA, ECB, ESRB, FSB and BIS documents on stablecoins and e-money tokens under MiCA, including multi-issuance.",
+          "keywords": [
+            "FSB peer review stablecoin framework",
+            "Basel Committee cryptoasset standard review stablecoins"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "crypto-assets",
+      "topic_label": "Crypto-assets (non-securities)",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "bis.org",
+        "iosco.org",
+        "fsb.org",
+        "imf.org",
+        "oecd.org",
+        "legislation.gov.uk",
+        "gov.uk"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official guidance on classifying crypto-assets, CASP supervision and prudential treatment of crypto-asset exposures.",
+          "keywords": [
+            "ESMA guidelines qualification crypto-assets financial instruments",
+            "ESMA peer review CASP authorisation"
+          ]
+        },
+        {
+          "objective": "Find official guidance on classifying crypto-assets, CASP supervision and prudential treatment of crypto-asset exposures.",
+          "keywords": [
+            "Transfer of Funds Regulation crypto-asset transfers EBA",
+            "ESMA MiCA review response 2026"
+          ]
+        },
+        {
+          "objective": "Find official guidance on classifying crypto-assets, CASP supervision and prudential treatment of crypto-asset exposures.",
+          "keywords": [
+            "FCA PS26/11 regulated cryptoasset activities",
+            "IOSCO crypto-asset recommendations implementation report"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "collateral",
+      "topic_label": "Collateral",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official documents on using DLT-based or tokenised assets as collateral, including central bank eligibility rules and repo or margin use.",
+          "keywords": [
+            "DLT assets eligible collateral ECB",
+            "Eurosystem collateral framework tokenised assets"
+          ]
+        },
+        {
+          "objective": "Find official documents on using DLT-based or tokenised assets as collateral, including central bank eligibility rules and repo or margin use.",
+          "keywords": [
+            "tokenised collateral repo Europe",
+            "ICMA tokenisation repo collateral"
+          ]
+        },
+        {
+          "objective": "Find official documents on using DLT-based or tokenised assets as collateral, including central bank eligibility rules and repo or margin use.",
+          "keywords": [
+            "Euroclear Clearstream tokenised collateral launch",
+            "Clearstream tokenised collateral triparty"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "primary-issuance",
+      "topic_label": "Primary issuance",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bafin.de",
+        "consob.it",
+        "amf-france.org",
+        "acpr.banque-france.fr",
+        "afm.nl",
+        "cssf.lu",
+        "cnmv.es",
+        "fca.org.uk",
+        "finma.ch",
+        "centralbank.ie",
+        "fsma.be",
+        "legislation.gov.uk",
+        "gov.uk",
+        "admin.ch",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu",
+        "kfw.de",
+        "cdp.it",
+        "borsaitaliana.it"
+      ],
+      "path_rules": {
+        "cdp.it": {
+          "any_of_substrings": [
+            "digital",
+            "blockchain",
+            "tokeniz",
+            "pontes"
+          ]
+        },
+        "borsaitaliana.it": {
+          "any_of_substrings": [
+            "/digital-securities/"
+          ]
+        }
+      },
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find official sources on the legal basis and practice of issuing securities on DLT in Europe: laws, NCA guidance, prospectus treatment, first issues.",
+          "keywords": [
+            "prospectus DLT-native bond ESMA",
+            "securities issuance DLT law register guidance"
+          ]
+        },
+        {
+          "objective": "Find official sources on the legal basis and practice of issuing securities on DLT in Europe: laws, NCA guidance, prospectus treatment, first issues.",
+          "keywords": [
+            "electronic securities act issuance bond 2025",
+            "KfW digital bond eWpG crypto securities"
+          ]
+        },
+        {
+          "objective": "Find official sources on the legal basis and practice of issuing securities on DLT in Europe: laws, NCA guidance, prospectus treatment, first issues.",
+          "keywords": [
+            "DLT native bond issuance press release 2026",
+            "CNMV preguntas respuestas instrumentos financieros DLT"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "standards",
+      "topic_label": "Standards & industry coordination",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bis.org",
+        "iosco.org",
+        "fsb.org",
+        "imf.org",
+        "oecd.org",
+        "euroclear.com",
+        "clearstream.com",
+        "deutsche-boerse.com",
+        "euronext.com",
+        "six-group.com",
+        "21x.eu",
+        "icmagroup.org",
+        "isda.org",
+        "afme.eu",
+        "efama.org",
+        "fese.eu",
+        "iso.org"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "2024-2026 official documents on data and identifier standards for tokenised instruments and crypto-assets (ISO 24165 DTI, ESMA/EBA MiCA, ISO TC 68, ANNA)",
+          "keywords": [
+            "ISO 24165 digital token identifier",
+            "DTI MiCA ESMA white paper identifier"
+          ]
+        },
+        {
+          "objective": "2024-2026 industry coordination documents on tokenisation standards (ICMA BDT, ISSA, AFME, EU tokenisation standards group)",
+          "keywords": [
+            "ICMA bond data taxonomy DLT",
+            "ISSA tokenisation report 2025"
+          ]
+        },
+        {
+          "objective": "2024-2026 official documents on data and identifier standards for tokenised instruments and crypto-assets (ISO 24165 DTI, ESMA/EBA MiCA, ISO TC 68, ANNA)",
+          "keywords": [
+            "EU stakeholder group tokenisation standards",
+            "ISO TC 68 tokenisation standard"
+          ]
+        }
+      ]
+    },
+    {
+      "theme_slug": "cross-border",
+      "topic_label": "International & cross-border",
+      "enabled": true,
+      "legacy_query_names": [],
+      "include_domains": [
+        "eur-lex.europa.eu",
+        "finance.ec.europa.eu",
+        "ec.europa.eu",
+        "esma.europa.eu",
+        "eba.europa.eu",
+        "eiopa.europa.eu",
+        "esrb.europa.eu",
+        "ecb.europa.eu",
+        "europarl.europa.eu",
+        "consilium.europa.eu",
+        "publications.europa.eu",
+        "bundesbank.de",
+        "banque-france.fr",
+        "bancaditalia.it",
+        "dnb.nl",
+        "bde.es",
+        "bankofengland.co.uk",
+        "snb.ch",
+        "lb.lt",
+        "bis.org",
+        "iosco.org",
+        "fsb.org",
+        "imf.org",
+        "oecd.org",
+        "legislation.gov.uk",
+        "gov.uk",
+        "admin.ch"
+      ],
+      "path_rules": {},
+      "max_new_sources_per_query": 10,
+      "queries": [
+        {
+          "objective": "Find reports of international bodies on tokenisation and cross-border DLT settlement, and UK and Swiss developments that link to the EU.",
+          "keywords": [
+            "BIS tokenisation unified ledger report",
+            "FSB tokenisation financial stability"
+          ]
+        },
+        {
+          "objective": "Find reports of international bodies on tokenisation and cross-border DLT settlement, and UK and Swiss developments that link to the EU.",
+          "keywords": [
+            "Project Agora BIS",
+            "Agora central banks Banque de France Bundesbank"
+          ]
+        },
+        {
+          "objective": "Find reports of international bodies on tokenisation and cross-border DLT settlement, and UK and Swiss developments that link to the EU.",
+          "keywords": [
+            "Transatlantic Taskforce Markets of the Future report",
+            "IMF tokenization cross-border payments"
+          ]
+        }
+      ]
+    }
+  ]
+}

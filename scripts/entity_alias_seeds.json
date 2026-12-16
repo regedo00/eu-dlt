@@ -1,0 +1,91 @@
+[
+  {
+    "entity": "FCA (UK)",
+    "aliases": ["Financial Conduct Authority"]
+  },
+  {
+    "entity": "AMF (FR)",
+    "aliases": [
+      "Autorité des marchés financiers",
+      "Autorite des marches financiers",
+      "AMF (Autorité des Marchés Financiers)",
+      "AMF (Autorite des Marches Financiers)"
+    ]
+  },
+  {
+    "entity": "European Commission",
+    "aliases": ["the Commission", "Commission"],
+    "kinds": ["EU institution"]
+  },
+  {
+    "entity": "MiCA (Reg. 2023/1114)",
+    "aliases": ["MiCAR"]
+  },
+  {
+    "entity": "DLT Pilot Regime (Reg. EU 2022/858)",
+    "aliases": [
+      "DLT Pilot",
+      "European Pilot Regime",
+      "Distributed Ledger Technology - Pilot regime"
+    ]
+  },
+  {
+    "entity": "International Capital Market Association (ICMA)",
+    "aliases": ["ICMA", "International Capital Market Association"]
+  },
+  {
+    "entity": "Banque de France",
+    "aliases": ["La Banque de France", "BdF", "Banque de France (BdF)"]
+  },
+  {
+    "entity": "Project Pythagore",
+    "aliases": ["Pythagore project", "Projet Pythagore", "Pythagore"]
+  },
+  {
+    "entity": "Council of the EU",
+    "aliases": ["Council of the European Union", "EU Council"]
+  },
+  {
+    "entity": "HM Treasury (UK)",
+    "aliases": ["HM Treasury", "UK Treasury", "His Majesty's Treasury"]
+  },
+  {
+    "entity": "Bank of England FMI Rulebook: UK Central Counterparties Instrument (CCP rules)",
+    "aliases": [
+      "Bank of England FMI Rulebook: UK Central Counterparties Instrument",
+      "BoE FMI Rulebook: UK CCP rules",
+      "BoE FMI Rulebook, UK CCP rules"
+    ]
+  },
+  {
+    "entity": "MiFID II / MiFIR",
+    "aliases": [
+      "MiFID II",
+      "MiFID II/MiFIR",
+      "MiFID II and MiFIR",
+      "Markets in Financial Instruments Directive II (MiFID II)"
+    ]
+  },
+  {
+    "entity": "MiFIR review (Reg. 2024/791)",
+    "aliases": ["Regulation (EU) 2024/791 (MiFIR review)", "MiFIR review"]
+  },
+  {
+    "entity": "360X AG - DLT MTF",
+    "aliases": ["360X", "360X AG"]
+  },
+  {
+    "entity": "European Blockchain Sandbox",
+    "aliases": ["European Blockchain Regulatory Sandbox", "EU Blockchain Sandbox"]
+  },
+  {
+    "entity": "EBSI / Europeum-EDIC",
+    "aliases": [
+      "EBSI",
+      "EUROPEUM-EDIC",
+      "Europeum EDIC",
+      "European Blockchain Services Infrastructure (EBSI)",
+      "European Blockchain Services Infrastructure"
+    ]
+  }
+]

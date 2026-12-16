@@ -1,0 +1,256 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: var(--font-sans);
+    --font-mono: var(--font-mono);
+    --font-display: var(--font-display);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: #f5f6f8;
+    --foreground: #18222f;
+    --card: #ffffff;
+    --card-foreground: #18222f;
+    --popover: #ffffff;
+    --popover-foreground: #18222f;
+    --primary: #1d6b74;
+    --primary-foreground: #f7fbfb;
+    --secondary: #eef1f4;
+    --secondary-foreground: #18222f;
+    --muted: #eef1f4;
+    --muted-foreground: #5c6878;
+    --accent: #e7f1f2;
+    --accent-foreground: #18222f;
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: #d9dee6;
+    --input: #d9dee6;
+    --ring: #1d6b74;
+    --chart-1: #1d6b74;
+    --chart-2: #5c6878;
+    --chart-3: #9aa6b6;
+    --chart-4: #2a3443;
+    --chart-5: #18222f;
+    --radius: 0.625rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #18222f;
+    --sidebar-primary: #1d6b74;
+    --sidebar-primary-foreground: #f7fbfb;
+    --sidebar-accent: #e7f1f2;
+    --sidebar-accent-foreground: #18222f;
+    --sidebar-border: #d9dee6;
+    --sidebar-ring: #1d6b74;
+    --c-reg: #2f5fa7;
+    --c-pol: #7d8a2e;
+    --c-eu: #6a4fb3;
+    --c-nca: #b0476a;
+    --c-cb: #1d7f6e;
+    --c-proj: #3a9c4a;
+    --c-dlt: #d0731c;
+    --c-mkt: #8a6d3b;
+    --c-iss: #5a7186;
+    --c-ind: #a33c3c;
+    --c-ebsi: #2a8fb8;
+    --c-jur: #355c7d;
+    --c-int: #6d3b7d;
+    --c-top: #2f7d6a;
+    --c-other: #5c6878;
+    --map-hl: #c2851c;
+    --map-edge: #9aa6b6;
+}
+
+.dark {
+    --background: #0f141b;
+    --foreground: #e4e9f0;
+    --card: #161d27;
+    --card-foreground: #e4e9f0;
+    --popover: #161d27;
+    --popover-foreground: #e4e9f0;
+    --primary: #5cb6bf;
+    --primary-foreground: #0f141b;
+    --secondary: #1c2531;
+    --secondary-foreground: #e4e9f0;
+    --muted: #1c2531;
+    --muted-foreground: #97a3b3;
+    --accent: #1c2a30;
+    --accent-foreground: #e4e9f0;
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: #2a3443;
+    --input: #2a3443;
+    --ring: #5cb6bf;
+    --chart-1: #5cb6bf;
+    --chart-2: #97a3b3;
+    --chart-3: #4c596b;
+    --chart-4: #e4e9f0;
+    --chart-5: #2a3443;
+    --sidebar: #161d27;
+    --sidebar-foreground: #e4e9f0;
+    --sidebar-primary: #5cb6bf;
+    --sidebar-primary-foreground: #0f141b;
+    --sidebar-accent: #1c2a30;
+    --sidebar-accent-foreground: #e4e9f0;
+    --sidebar-border: #2a3443;
+    --sidebar-ring: #5cb6bf;
+    --c-reg: #6f9be0;
+    --c-pol: #b8c45a;
+    --c-eu: #a28ae6;
+    --c-nca: #e07d9f;
+    --c-cb: #4cc2ac;
+    --c-proj: #71cf7e;
+    --c-dlt: #f19a4a;
+    --c-mkt: #c9a66a;
+    --c-iss: #93a9be;
+    --c-ind: #e07272;
+    --c-ebsi: #5fc0e6;
+    --c-jur: #7aa2c9;
+    --c-int: #c49ad4;
+    --c-top: #6dceb8;
+    --c-other: #97a3b3;
+    --map-hl: #e8a93b;
+    --map-edge: #4c596b;
+}
+
+/* Public pages only. Admin routes stay on the tokens above. */
+.public-shell {
+    --paper: #eef2f6;
+    --paper-2: #e3e8ef;
+    --surface: #f7f9fb;
+    --ink: #12161c;
+    --ink-soft: #2a3340;
+    --ink-muted: #5c6775;
+    --rule-soft: #c5ced8;
+    --primary: #003399;
+    --primary-foreground: #f4f7fb;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+    --border: var(--ink);
+    --input: var(--ink);
+    --muted: var(--paper-2);
+    --muted-foreground: var(--ink-muted);
+    --secondary: var(--paper-2);
+    --secondary-foreground: var(--ink);
+    --accent: var(--paper-2);
+    --accent-foreground: var(--ink);
+    --ring: #003399;
+    background: var(--paper);
+    color: var(--ink);
+}
+
+.public-shell :is(h1, h2) {
+    color: #003399;
+}
+
+.public-shell #mcp {
+    /* Pale blue on the dark ink band. Dark mode sets the flipped value below. */
+    --on-ink-accent: #d6e4ff;
+}
+
+.public-shell #mcp :is(h1, h2) {
+    color: var(--paper);
+}
+
+.dark .public-shell {
+    --paper: #0e1218;
+    --paper-2: #171d27;
+    --surface: #131922;
+    --ink: #e7edf4;
+    --ink-soft: #c5ceda;
+    --ink-muted: #8e9aab;
+    --rule-soft: #2c3544;
+    --primary: #9db7ff;
+    --primary-foreground: #0e1218;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+    --border: var(--ink);
+    --input: var(--ink);
+    --muted: var(--paper-2);
+    --muted-foreground: var(--ink-muted);
+    --secondary: var(--paper-2);
+    --secondary-foreground: var(--ink);
+    --accent: var(--paper-2);
+    --accent-foreground: var(--ink);
+    --ring: #9db7ff;
+    background: var(--paper);
+    color: var(--ink);
+}
+
+.dark .public-shell :is(h1, h2) {
+    color: #9db7ff;
+}
+
+.dark .public-shell #mcp {
+    /* Same accent, darkened so it stays readable once --ink turns light. */
+    --on-ink-accent: #003399;
+}
+
+.dark .public-shell #mcp :is(h1, h2) {
+    color: var(--paper);
+}
+
+@media (pointer: coarse) {
+  .touch-h {
+    min-height: 44px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}

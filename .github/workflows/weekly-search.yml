@@ -1,0 +1,84 @@
+name: Weekly Parallel search
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+    - cron: "0 7 * * 1"
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+    inputs:
+      themes:
+        description: Comma-separated theme slugs (empty = all enabled themes)
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: Search and map only; do not write to the database
+        required: false
+        default: false
+        type: boolean
+      after_date:
+        description: Optional search start date (YYYY-MM-DD) for this run only
+        required: false
+        default: ""
+        type: string
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  mapper-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_EVENT_NAME: ""
+      GITHUB_EVENT_SCHEDULE: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Run mapper tests
+        run: python3 -m unittest discover -s scripts/tests -v
+
+  search:
+    needs: mapper-tests
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency:
+      group: weekly-parallel-search
+      cancel-in-progress: false
+      queue: max
+    env:
+      # parallel-cli reads PARALLEL_API_KEY from the environment. Do not pass it
+      # as a command argument. INGEST_DATABASE_URL is a Postgres URL for
+      # vloqxukjxkzetyzjznup. The script switches to the ingest role. It is not
+      # the service-role key, and this job does not approve rows.
+      PARALLEL_API_KEY: ${{ secrets.PARALLEL_API_KEY }}
+      INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+      GITHUB_EVENT_SCHEDULE: ${{ github.event_name == 'schedule' && github.event.schedule || '' }}
+      WEEKLY_THEMES: ${{ github.event_name == 'workflow_dispatch' && inputs.themes || '' }}
+      WEEKLY_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || '' }}
+      WEEKLY_AFTER_DATE: ${{ github.event_name == 'workflow_dispatch' && inputs.after_date || '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install parallel-cli and psql
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pipx postgresql-client
+          pipx install "parallel-web-tools[cli]"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # Search writes draft sources. Categorization then drafts a claim for each
+      # new English source. The claim stays draft. This job does not approve a
+      # row and does not set last_verified_at. The processor is base, then core
+      # only when the base draft is missing a required field.
+      - name: Search and draft claims
+        run: python3 scripts/weekly_search.py

@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import { messages } from "@/lib/messages";
+import { ABOUT_DESCRIPTION, ABOUT_TITLE, publicPageMetadata } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = publicPageMetadata({
+  title: ABOUT_TITLE,
+  description: ABOUT_DESCRIPTION,
+  path: "/about",
+});
+
+function TextRows({
+  items,
+}: {
+  items: readonly { label: string; body: string; href?: string; linkLabel?: string }[];
+}) {
+  return (
+    <ul className="mt-6 max-w-3xl border-t-[1.5px] border-[var(--ink)]">
+      {items.map((item) => (
+        <li
+          key={item.label}
+          className="grid gap-1 border-b border-[var(--rule-soft)] py-4 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8"
+        >
+          <p className="font-mono text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase">{item.label}</p>
+          <p className="text-sm leading-6">
+            {item.body}
+            {item.href ? (
+              <>
+                {" "}
+                <a href={item.href} className="underline underline-offset-4">
+                  {item.linkLabel}
+                </a>
+              </>
+            ) : null}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function AboutPage() {
+  const copy = messages().about;
+  return (
+    <div className="flex w-full min-w-0 flex-col">
+      <div className="px-4 py-8 lg:px-8">
+        <p className="font-mono text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase">{copy.kicker}</p>
+        <div className="mt-3 grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <h1 className="font-display text-[clamp(48px,6vw,96px)] leading-[0.95] text-balance">{copy.heading}</h1>
+          <div className="grid max-w-md gap-4 text-sm leading-6 text-[var(--ink-soft)]">
+            <p>{copy.whyBody}</p>
+            <p>{copy.whoBody}</p>
+          </div>
+        </div>
+      </div>
+      <section className="border-t-[1.5px] border-[var(--ink)] px-4 py-8 lg:px-8">
+        <h2 className="font-display text-[clamp(32px,3.4vw,48px)] leading-none">{copy.guideTitle}</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--ink-soft)]">{copy.guideBody}</p>
+        <TextRows items={copy.guideItems} />
+      </section>
+      <section className="border-t-[1.5px] border-[var(--ink)] px-4 py-8 lg:px-8">
+        <h2 className="font-display text-[clamp(32px,3.4vw,48px)] leading-none">{copy.contributingTitle}</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--ink-soft)]">{copy.contributingBody}</p>
+        <TextRows items={copy.contributingItems} />
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,107 @@
+name: Admin console
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: A missing entity id is HTTP 404
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 &
+          pid=$!
+          code=000
+          for _ in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 -A "Mozilla/5.0" http://127.0.0.1:3000/entity/not-a-uuid || true)
+            if [ "$code" != "000" ]; then break; fi
+            sleep 1
+          done
+          echo "browser $code"
+          test "$code" = "404"
+          bot=$(curl -s -o /dev/null -w "%{http_code}" -A "Twitterbot" http://127.0.0.1:3000/entity/not-a-uuid)
+          echo "twitterbot $bot"
+          test "$bot" = "404"
+          nope=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/nope)
+          echo "nope $nope"
+          test "$nope" = "404"
+          headers=$(curl -sI --max-time 5 -A "Mozilla/5.0" http://127.0.0.1:3000/login | tr -d '\r')
+          echo "$headers"
+          printf '%s\n' "$headers" | grep -qx 'X-Content-Type-Options: nosniff'
+          printf '%s\n' "$headers" | grep -qx 'Referrer-Policy: strict-origin-when-cross-origin'
+          printf '%s\n' "$headers" | grep -qx 'X-Frame-Options: DENY'
+          printf '%s\n' "$headers" | grep -qx 'Permissions-Policy: camera=(), microphone=(), geolocation=()'
+          printf '%s\n' "$headers" | grep -qx 'Strict-Transport-Security: max-age=63072000; includeSubDomains; preload'
+          csp_count=$(printf '%s\n' "$headers" | grep -c '^Content-Security-Policy:')
+          test "$csp_count" = "1"
+          printf '%s\n' "$headers" | grep -q "frame-ancestors 'none'"
+          printf '%s\n' "$headers" | grep -q "object-src 'none'"
+          if printf '%s\n' "$headers" | grep -q 'unsafe-eval'; then
+            echo "production response must not include unsafe-eval"
+            exit 1
+          fi
+          kill "$pid"
+
+  sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: dlt_finance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Apply migrations and run the gate tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          for f in supabase/migrations/*.sql; do
+            psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/m0_stop_rule.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/admin_console.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/admin_reject_claim.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/admin_delete_draft.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/public_map.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/workbook_foundation.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/entity_alias_match.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/maintenance_suggestions.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/admin_edit_confirmed.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/confirmed_relation_suggestions.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/qa_data_group.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/d11_d12_fix.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/security_hardening.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/d8_d9_d10_d13_d14_data_fixes.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws1_timeline_dates.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws2_multi_source_claims.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws2_followup.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws2_part_b.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws3a_entity_approval.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws3c_entity_themes.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/admin_new_claim_version.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws5_public_views.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/mcp_rate_limits.sql

@@ -1,0 +1,7 @@
+# Link metadata from `supabase link`. May include pooler details. Never commit it.
+.branches
+.temp
+
+.env
+.env.*
+*.pem

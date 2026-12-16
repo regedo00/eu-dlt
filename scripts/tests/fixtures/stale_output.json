@@ -1,0 +1,12 @@
+{
+  "search_id": "search_stale",
+  "status": "ok",
+  "results": [
+    {
+      "url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/dlt-pilot-regime",
+      "title": "Should not be read",
+      "publish_date": "2026-03-01",
+      "excerpts": ["stale-excerpt-must-not-be-read"]
+    }
+  ]
+}

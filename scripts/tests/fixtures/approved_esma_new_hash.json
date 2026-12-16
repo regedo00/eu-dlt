@@ -1,0 +1,34 @@
+{
+  "query_name": "dltpr",
+  "output": {
+    "search_id": "search_s3",
+    "status": "ok",
+    "results": [
+      {
+        "url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/dlt-pilot-regime",
+        "title": "DLT Pilot Regime",
+        "publish_date": "2026-11-30",
+        "excerpts": ["do-not-store-this-excerpt"]
+      }
+    ]
+  },
+  "existing": [
+    {
+      "id": "5f3c20d6-10f3-4b5d-87d7-c865f4bcd513",
+      "url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/dlt-pilot-regime",
+      "url_normalized": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/dlt-pilot-regime",
+      "title": "DLT Pilot Regime - topic page",
+      "celex": null,
+      "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "review_status": "approved",
+      "rights_class": null,
+      "last_verified_at": null
+    }
+  ],
+  "fetches": {
+    "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/dlt-pilot-regime": {
+      "content_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "retrieved_at": "2026-11-30T06:00:00+00:00"
+    }
+  }
+}

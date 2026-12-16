@@ -1,0 +1,15 @@
+# Local CLI id and the hosted project ref. This file is not a copy of the
+# hosted API settings. Do not put the database password or the service-role
+# key here, and do not config-push this file over the live project.
+#
+# Hosted project: vloqxukjxkzetyzjznup (EU).
+
+project_id = "vloqxukjxkzetyzjznup"
+
+[remotes.production]
+project_id = "vloqxukjxkzetyzjznup"
+
+# Public read-only MCP server. No JWT: it only reads the public views.
+# Edoardo deploys this by hand. Do not add a secret here.
+[functions.mcp]
+verify_jwt = false

@@ -1,0 +1,17 @@
+{
+  "query_name": "dltpr",
+  "output": {
+    "search_id": "search_off",
+    "status": "ok",
+    "results": [
+      {
+        "url": "https://example.com/markets/dlt-pilot",
+        "title": "Somewhere else",
+        "publish_date": "2026-02-01",
+        "excerpts": ["off-domain-excerpt"]
+      }
+    ]
+  },
+  "existing": [],
+  "fetches": {}
+}

@@ -1,0 +1,28 @@
+name: MCP function
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/mcp-function.yml"
+  push:
+    branches: [master]
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/mcp-function.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.9
+      # Deno 2 does not fetch npm: specifiers during `deno check` unless this
+      # flag is set. Checked locally with Deno 2.9.9.
+      - run: deno check --node-modules-dir=auto supabase/functions/mcp/index.ts
