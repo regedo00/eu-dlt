@@ -117,10 +117,6 @@ Repository: [https://github.com/regedo00/eu-dlt](https://github.com/regedo00/eu-
 
 Created by Edoardo Reggiani.
 
-## Supporters
-
-Supported by Weltix
-
 ## Licences
 
 Code is Apache-2.0 ([LICENSE](LICENSE)). Data is CC BY 4.0 ([DATA.md](DATA.md)).
