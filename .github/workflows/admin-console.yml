@@ -105,3 +105,4 @@ jobs:
           psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/admin_new_claim_version.sql
           psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/ws5_public_views.sql
           psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/mcp_rate_limits.sql
+          psql -h localhost -U postgres -d dlt_finance -v ON_ERROR_STOP=1 -q -f supabase/tests/audit_low_grant_hardening.sql

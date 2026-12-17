@@ -74,7 +74,7 @@ public.public_sources           view, security_invoker = false, security_barrier
 - `public.public_entities` is one row per distinct from or to entity on that map. Aliases are the spellings already on the map row. Themes are `{slug, label, group_slug}` from `reader.map_entity_theme_rows()`. An approved entity with no public claim is absent.
 - `public.public_sources` is one row per distinct source id in the map's `sources` array. Everything except `celex`, `procedure_number`, and `language_pages` comes from that source object. Those three columns are read from `public.sources` and `public.source_language_pages` for ids that appear in `reader.map_claim_rows()`, and only when `review_status = 'approved'`. An approved source that no public claim cites is absent.
 
-No draft, rejected, `needs_review`, `fixture-` key, or unapproved source reaches the views. `content_hash`, `review_status`, `retrieved_at`, and `url_normalized` are not columns.
+No draft, rejected, `needs_review`, `fixture-` key, or unapproved source reaches the views. `content_hash`, `review_status`, `retrieved_at`, and `url_normalized` are not columns. The `sources` JSON of `public.map_claims` does include `content_hash` and `review_status`, because the public map applies the stop rule to them in `lib/network.ts` (`sourcePublishable`); it also carries `topic`, `jurisdiction`, `relevance`, `key_point` and `last_verified_at`. `public.public_timeline.sources` keeps only the nine public keys.
 
 **Why SELECT only.** The views are the read path for the MCP server and nothing else. Writes stay on the admin console functions. A write grant on a definer view would bypass those checks.
 
