@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from categorize import TaskHttpClient  # noqa: E402
+from search_mapper import HitPlan, QueryPlan  # noqa: E402
 from theme_config import KNOWN_THEMES, load_theme_config  # noqa: E402
 import weekly_search  # noqa: E402
 from tests.github_event_isolation import (  # noqa: E402
@@ -120,6 +121,137 @@ class WeeklyRunControlTest(unittest.TestCase):
         self.assertTrue(report.get("dry_run"))
         self.assertEqual(report.get("selected_themes"), ["mica"])
         self.assertEqual(report["insert_cap"]["scope"], "per job")
+        # The counts are planned, not written, and the report says so next to dry_run.
+        self.assertEqual(report["counts_note"], weekly_search.DRY_RUN_COUNTS_NOTE)
+        keys = list(report)
+        self.assertEqual(keys[keys.index("dry_run") + 1], "counts_note")
+        self.assertTrue(report["queries"])
+        for summary in report["queries"]:
+            with self.subTest(query=summary["query_name"]):
+                self.assertEqual(summary["counts_note"], weekly_search.DRY_RUN_COUNTS_NOTE)
+                self.assertIn("inserted_count", summary)
+
+    def test_non_dry_run_report_has_no_counts_note(self) -> None:
+        def fake_psql(database_url: str, sql: str) -> str:
+            if "theme_runs" in sql:
+                return json.dumps({"theme_runs": 0, "inserted": 0})
+            if "json_build_object" in sql:
+                return json.dumps({"after_date": "2026-11-10", "sources": [], "languages": []})
+            return ""
+
+        def fake_search(spec, after_date, out_path):
+            attempt = out_path.parent / f"{out_path.name}.attempt0"
+            attempt.write_text('{"results": []}', encoding="utf-8")
+            return 0, "", 1, attempt
+
+        env = {
+            "PARALLEL_API_KEY": "test-key",
+            "INGEST_DATABASE_URL": "postgres://ingest@localhost/db",
+            "WEEKLY_THEMES": "mica",
+        }
+        buf = StringIO()
+        with patch.dict(os.environ, env, clear=False):
+            os.environ.pop("WEEKLY_DRY_RUN", None)
+            with (
+                patch.object(weekly_search, "_assert_cli_help", lambda: None),
+                patch.object(weekly_search, "_assert_ingest_role", lambda url: None),
+                patch.object(weekly_search, "_assert_authenticated", lambda: None),
+                patch.object(weekly_search, "_run_psql", fake_psql),
+                patch.object(weekly_search, "_run_search", fake_search),
+                patch.object(weekly_search, "_categorize_pending", lambda *a, **k: {"sources": []}),
+            ):
+                with redirect_stdout(buf):
+                    weekly_search.main()
+        out = buf.getvalue()
+        report = json.loads(out[out.index("{") :])
+        self.assertIs(report["dry_run"], False)
+        self.assertEqual(
+            list(report),
+            [
+                "queries",
+                "categorization",
+                "spend",
+                "selected_themes",
+                "batch",
+                "dry_run",
+                "after_date_override",
+                "fetch_retries",
+                "insert_cap",
+            ],
+        )
+        self.assertEqual(
+            list(report["queries"][0]),
+            [
+                "query_name",
+                "outcome",
+                "exit_code",
+                "result_count",
+                "inserted_count",
+                "deduped_count",
+                "held_count",
+                "dropped_count",
+                "search_after_date",
+            ],
+        )
+
+    def test_plan_summary_dry_run_adds_only_counts_note(self) -> None:
+        def hit(url: str, disposition: str, drop_reason: str | None = None) -> HitPlan:
+            return HitPlan(
+                title="t",
+                url=url,
+                publish_date=None,
+                disposition=disposition,
+                source_id=None,
+                drop_reason=drop_reason,
+            )
+
+        plan = QueryPlan(
+            query_name="mica",
+            outcome="ok",
+            error=None,
+            warnings=None,
+            result_count=4,
+            exit_code=0,
+            hits=(
+                hit("https://www.esma.europa.eu/a", "inserted"),
+                hit("https://www.esma.europa.eu/b", "deduped"),
+                hit("https://www.esma.europa.eu/c", "held"),
+                hit("https://www.esma.europa.eu/d", "dropped", "domain"),
+            ),
+            inserts=(),
+            updates=(),
+        )
+        kwargs = {
+            "wrote": True,
+            "exit_code": 0,
+            "write_error": None,
+            "search_after_date": "2026-11-10",
+        }
+        before = [
+            ("query_name", "mica"),
+            ("outcome", "ok"),
+            ("exit_code", 0),
+            ("result_count", 4),
+            ("inserted_count", 1),
+            ("deduped_count", 1),
+            ("held_count", 1),
+            ("dropped_count", 1),
+            ("search_after_date", "2026-11-10"),
+            ("dropped_reasons", {"domain": 1}),
+            (
+                "dropped_urls",
+                [{"url": "https://www.esma.europa.eu/d", "title": "t", "reason": "domain"}],
+            ),
+        ]
+
+        live = weekly_search._plan_summary(plan, **kwargs)
+        self.assertEqual(list(live.items()), before)
+        self.assertEqual(list(weekly_search._plan_summary(plan, **kwargs, dry_run=False).items()), before)
+
+        planned = weekly_search._plan_summary(plan, **kwargs, dry_run=True)
+        expected = list(before)
+        expected.insert(8, ("counts_note", weekly_search.DRY_RUN_COUNTS_NOTE))
+        self.assertEqual(list(planned.items()), expected)
 
     def test_all_24_catalog_themes_enabled_with_queries_and_domains(self) -> None:
         config = load_theme_config()
