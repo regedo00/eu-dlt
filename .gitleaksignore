@@ -1,0 +1,17 @@
+# False positives (generic-api-key) on SQL claim_key lines: categorize-<uuid> claim keys and a column comparison, not secrets.
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1339
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1351
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1363
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1375
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1387
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1399
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1411
+e4ab52fd60c16ab34be917c51755f86be2c2eddd:supabase/tests/ws2_multi_source_claims.sql:generic-api-key:418
+supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1339
+supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1351
+supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1363
+supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1375
+supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1387
+supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1399
+supabase/migrations/20261123120000_qa_data_group.sql:generic-api-key:1411
+supabase/tests/ws2_multi_source_claims.sql:generic-api-key:418
