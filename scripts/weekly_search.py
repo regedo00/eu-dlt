@@ -108,6 +108,12 @@ CATEGORIZE_DEADLINE_SECONDS = 75 * 60
 SEARCH_TIMEOUT_SECONDS = 180
 FETCH_TIMEOUT_SECONDS = 30
 FETCH_UA = "eu-dlt-weekly/1.0"
+# A dry run keeps the count keys so readers of the report keep working; this
+# note says the counts are planned, not written.
+DRY_RUN_COUNTS_NOTE = (
+    "dry run: nothing was written; inserted_count, deduped_count, held_count "
+    "and dropped_count are what the run would do"
+)
 _SEARCH_RETRY_DELAY_SECONDS = (5, 20)
 _SEARCH_RETRY_PATTERN = re.compile(
     r"timed out|timeout|429|5\d\d|temporar|rate limit|connection",
@@ -588,6 +594,7 @@ def _plan_summary(
     write_error: str | None,
     search_after_date: str | None = None,
     fetch_retry_hold_expired: bool = False,
+    dry_run: bool = False,
 ) -> dict:
     summary = {
         "query_name": plan.query_name,
@@ -599,6 +606,8 @@ def _plan_summary(
         "held_count": sum(1 for hit in plan.hits if hit.disposition == "held") if wrote else 0,
         "dropped_count": sum(1 for hit in plan.hits if hit.disposition == "dropped") if wrote else 0,
     }
+    if dry_run:
+        summary["counts_note"] = DRY_RUN_COUNTS_NOTE
     if search_after_date is not None:
         summary["search_after_date"] = search_after_date
     if fetch_retry_hold_expired:
@@ -771,6 +780,7 @@ def _run_theme(
             write_error=write_error,
             search_after_date=search_after_label,
             fetch_retry_hold_expired=fetch_retry_hold_expired,
+            dry_run=dry_run,
         ),
         inserted,
         search_calls,
@@ -1294,6 +1304,7 @@ def main() -> int:
         "selected_themes": selected_theme_slugs,
         "batch": batch_label,
         "dry_run": dry_run,
+        **({"counts_note": DRY_RUN_COUNTS_NOTE} if dry_run else {}),
         "after_date_override": after_override.isoformat() if after_override else None,
         "fetch_retries": _PAGE_FETCHER.stats.as_report_block() if _PAGE_FETCHER else {},
         "insert_cap": {
