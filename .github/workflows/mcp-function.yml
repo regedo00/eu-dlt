@@ -23,6 +23,11 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.9.9
-      # Deno 2 does not fetch npm: specifiers during `deno check` unless this
-      # flag is set. Checked locally with Deno 2.9.9.
-      - run: deno check --node-modules-dir=auto supabase/functions/mcp/index.ts
+      # The function pins its own npm: and jsr: specifiers and does not use the
+      # Next.js app's root package.json. DENO_NO_PACKAGE_JSON stops Deno from
+      # reading that file and resolving the whole app graph, next included
+      # (#17); --no-config also skips any deno.json. npm: packages then come
+      # from Deno's global cache, so no node_modules directory is created. If
+      # supabase/functions/mcp/deno.json is added later, pass it with --config
+      # instead of --no-config. Checked locally with Deno 2.9.9.
+      - run: DENO_NO_PACKAGE_JSON=1 deno check --no-config supabase/functions/mcp/index.ts

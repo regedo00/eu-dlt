@@ -39,7 +39,7 @@ npm ci
 npm test              # node:test via tsx on tests/*.test.ts
 npx tsc --noEmit      # must exit 0; CI enforces it
 npm run build
-deno check --node-modules-dir=auto supabase/functions/mcp/index.ts
+DENO_NO_PACKAGE_JSON=1 deno check --no-config supabase/functions/mcp/index.ts  # ignores the root package.json
 python3 -m unittest discover -s scripts/tests -v
 ```
 
