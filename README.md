@@ -2,7 +2,7 @@
 
 DLT in Europe
 
-EU-DLT is a map and timeline of approved claims about DLT and tokenised finance in Europe. Every claim is checked by a person and tied to its source. This is not legal advice.
+EU-DLT is a map and timeline of approved claims about DLT and tokenised finance in Europe. Every claim comes from an official source and is tied to it. This is not legal advice.
 
 ## Live site
 

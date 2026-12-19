@@ -38,7 +38,7 @@
     "title": "DLT",
     "titleEmphasis": "in Europe",
     "tagline": "Everything related to DLT finance and tokenization. Built for your AI tools. Updated weekly. Open source.",
-    "lede": "Ask your AI about the European DLT ecosystem and get answers from a structured database, updated weekly from web research and checked by a person. Or explore it yourself through an interactive map and a timeline.",
+    "lede": "Ask your AI about the European DLT ecosystem and get answers from a structured database of official sources, updated weekly. Or explore it yourself through an interactive map and a timeline.",
     "exploreMap": "Explore the database",
     "mcpCta": "Connect your AI · free →",
     "worksWith": "Works with Claude, ChatGPT, Gemini and Cursor. No sign-up, no key.",
@@ -84,7 +84,7 @@
     "timelineAll": "See the full timeline →",
     "mcpKicker": "02 — Connect AI · Free",
     "mcpHeading": "Put the data inside your AI tools.",
-    "mcpBody": "Connect this database to the AI app you already use. It is free. It answers only from claims a person has checked, and each answer includes the source.",
+    "mcpBody": "Connect this database to the AI app you already use. It is free. It answers from official sources only, and each answer includes the source.",
     "mcpExamplesLabel": "Questions you can ask",
     "mcpExamples": [
       "Which authorities supervise DLT market infrastructures in Italy?",
@@ -128,10 +128,11 @@
     "mcpCopied": "Copied",
     "mcpCopyFailed": "Copy failed",
     "mcpTools": "Tools",
+    "mcpFullSetup": "Full setup and tool reference →",
     "mainSupporter": "Main supporter",
     "supportersKicker": "04 — Supporters",
     "supportersHeading": "Supported by",
-    "supportersBody": "This is a free and open source project supported by Operators. They don't choose or edit claims: every claim is still reviewed against its source.",
+    "supportersBody": "This is a free and open source project supported by Operators. They don't choose or edit claims: every claim still comes from an official source.",
     "partners": "Partners",
     "supporters": "Supporters"
   },
@@ -251,10 +252,225 @@
     "askCopy": "Copy question",
     "askCopied": "Copied",
     "askConnect": "Connect AI →",
-    "askNote": "Every link is an approved claim, checked by a person against its source. Not legal advice.",
+    "askNote": "Every link comes from an official source and links to it. Not legal advice.",
     "title": "{name} · DLT in Europe",
     "fallbackDescription": "On the EU-DLT map.",
     "fallbackWithLead": "{lead} on the EU-DLT map."
+  },
+  "mcpPage": {
+    "kicker": "Connect AI · Free",
+    "title": "Ask your AI about",
+    "titleEmphasis": "DLT in Europe.",
+    "subtitle": "Connect EU-DLT to the AI assistant you already use, such as Claude, ChatGPT or Gemini. Then ask about DLT and tokenization in Europe in your own words.",
+    "lede": "The answers draw on the same facts as our map and timeline, taken from official sources, and your AI can tell you which document each one comes from.",
+    "onThisPage": "On this page",
+    "navSetup": "01 Set up",
+    "navExamples": "02 Try it",
+    "navAbilities": "03 What it can do",
+    "navGoodToKnow": "04 Good to know",
+    "linkLabel": "Your link to EU-DLT",
+    "linkCaption": "You paste this into your AI app once. The steps are just below.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "copyLink": "Copy your link to EU-DLT",
+    "copyQuestion": "Copy question: {question}",
+    "facts": [
+      {
+        "label": "Cost",
+        "value": "Free"
+      },
+      {
+        "label": "Account",
+        "value": "None needed"
+      },
+      {
+        "label": "Sources",
+        "value": "Official records and communications"
+      },
+      {
+        "label": "Use",
+        "value": "A research aid, not legal advice"
+      }
+    ],
+    "setup": {
+      "kicker": "01 — Set up",
+      "heading": "Add it in a few minutes.",
+      "lede": "Pick the AI app you use. You only do this once, and there is nothing to install.",
+      "tabsLabel": "Choose your AI app",
+      "linkCaption": "Copy this link and paste it in step 3.",
+      "claude": {
+        "tab": "Claude",
+        "title": "In Claude, on the web or the desktop app",
+        "steps": [
+          "Open Claude and go to Settings, then Connectors.",
+          "Choose Add custom connector.",
+          "Name it EU-DLT and paste your link to EU-DLT.",
+          "If it asks how to sign in, choose No sign-in. Then add it.",
+          "Start a new chat and ask one of the questions below."
+        ],
+        "note": "On a free Claude account you may be able to add only one connector."
+      },
+      "chatgpt": {
+        "tab": "ChatGPT",
+        "title": "In ChatGPT, on chatgpt.com",
+        "steps": [
+          "On chatgpt.com, go to Plugins.",
+          "Choose the plus button, then Add custom MCP server.",
+          "Name it EU-DLT and paste your link to EU-DLT. For sign-in, choose No authentication.",
+          "Read the notice, confirm it and create the connection.",
+          "In a chat, type @, choose EU-DLT and ask one of the questions below."
+        ],
+        "note": "Do this on chatgpt.com in a browser. The phone app cannot add it."
+      },
+      "gemini": {
+        "tab": "Gemini",
+        "title": "In Gemini, on gemini.google.com",
+        "steps": [
+          "On a computer, open gemini.google.com.",
+          "Open Settings, then Connected Apps. If you do not see it, open Personal Intelligence first.",
+          "Under Custom apps, add a custom app and paste your link to EU-DLT.",
+          "Choose Next and follow the prompts.",
+          "In a chat, type @, choose the app and ask one of the questions below."
+        ],
+        "note": "Not every country or account has this yet. If you do not see Custom apps, your account cannot add it."
+      }
+    },
+    "other": {
+      "tab": "Other apps & developers",
+      "title": "Cursor, Claude Code and other MCP apps",
+      "steps": [
+        "EU-DLT is a standard MCP server, reached over HTTP. No key and no sign-in.",
+        "Cursor: paste the config into ~/.cursor/mcp.json, or a project's .cursor/mcp.json.",
+        "Claude Code: run the one-line command.",
+        "Older Claude Desktop without custom connectors: use the mcp-remote config (needs Node.js)."
+      ],
+      "note": "The full tool list and limits are under What it can do, in For developers.",
+      "cursorLabel": "~/.cursor/mcp.json · any MCP app",
+      "cursorCaption": "The standard mcpServers format.",
+      "cursorCopy": "Copy mcp.json",
+      "claudeCodeLabel": "Terminal · Claude Code",
+      "claudeCodeCaption": "Run /mcp in Claude Code to check that eu-dlt shows 7 tools.",
+      "claudeCodeCopy": "Copy the Claude Code command",
+      "remoteLabel": "claude_desktop_config.json · mcp-remote",
+      "remoteCaption": "Restart Claude Desktop after saving.",
+      "remoteCopy": "Copy claude_desktop_config.json"
+    },
+    "examples": {
+      "kicker": "02 — Try it",
+      "heading": "Questions to",
+      "headingEmphasis": "start with.",
+      "lede": "Copy one, paste it into your AI, and ask it to name its sources. Open them before you rely on an answer.",
+      "items": [
+        {
+          "topic": "Who is authorised",
+          "question": "Which market infrastructures are authorised under the DLT Pilot Regime, and by which regulator?"
+        },
+        {
+          "topic": "Central banks",
+          "question": "Which European central banks are testing settlement in central bank money on DLT?"
+        },
+        {
+          "topic": "What changed",
+          "question": "What changed for MiCA this year? List each change with its date and its source."
+        },
+        {
+          "topic": "Check the source",
+          "question": "Which documents show the link between the ECB and the Pontes pilot?"
+        }
+      ]
+    },
+    "abilities": {
+      "kicker": "03 — What it can do",
+      "heading": "What your AI can",
+      "headingEmphasis": "look up.",
+      "lede": "You ask in plain language. Your AI looks in EU-DLT for you and only reads. It cannot change anything.",
+      "items": [
+        {
+          "title": "Find the documents",
+          "body": "Search the regulations, guidance, consultations and statements behind every fact."
+        },
+        {
+          "title": "Look up an organisation or a law",
+          "body": "A regulator, central bank, market operator or law: its topics and everything linked to it."
+        },
+        {
+          "title": "Follow what changed",
+          "body": "What happened and when, by topic, by organisation, or by stage, from proposal to in force."
+        },
+        {
+          "title": "Check where a fact comes from",
+          "body": "The source document, where in it the fact is, and when it was last checked."
+        }
+      ]
+    },
+    "developers": {
+      "kicker": "For developers",
+      "title": "The seven tools, their parameters and the technical limits",
+      "colTool": "Tool",
+      "colDoes": "What it does",
+      "colParams": "Key parameters",
+      "colReturns": "Returns",
+      "legendName": "name",
+      "legendRequired": "required",
+      "legendOptional": "optional.",
+      "legendResponse": "Every response also carries not_legal_advice, untrusted_content_notice and data_as_of.",
+      "limits": [
+        {
+          "term": "Pages",
+          "text": "Up to 50 rows per call, 20 by default.",
+          "code": "limit ≤ 50 · offset ≤ 10,000"
+        },
+        {
+          "term": "Rate limits",
+          "text": "60 calls a minute, 2,000 a day, per IP. Then HTTP 429.",
+          "code": "Retry-After: <seconds>"
+        },
+        {
+          "term": "Caching",
+          "text": "Successful tool calls may be cached for 60 seconds.",
+          "code": "Cache-Control: public, max-age=60"
+        },
+        {
+          "term": "Transport",
+          "text": "Streamable HTTP, JSON-RPC 2.0 over POST.",
+          "code": "Plain text: /llms.txt",
+          "href": "/llms.txt"
+        }
+      ]
+    },
+    "goodToKnow": {
+      "kicker": "04 — Good to know",
+      "heading": "Before you",
+      "headingEmphasis": "rely on it.",
+      "items": [
+        {
+          "term": "Official sources only",
+          "body": "Every fact comes from an official record or communication: laws, EU institutions, regulators, central banks and market infrastructures. Each one links to its document."
+        },
+        {
+          "term": "Built with AI, so check the source",
+          "body": "AI helps us gather and publish the facts, and your AI writes the answer. Both can make mistakes. Open the source before you rely on it."
+        },
+        {
+          "term": "Not legal advice",
+          "body": "EU-DLT is a research aid. For a decision, ask a qualified professional."
+        },
+        {
+          "term": "Updated every week",
+          "body": "New facts are added every week. Your AI is told how recent its information is."
+        },
+        {
+          "term": "Free, with fair use",
+          "body": "No account, no payment, no key. Very heavy automated use is slowed down for a short while."
+        },
+        {
+          "term": "Open source",
+          "body": "The code is public, so anyone can see how it works.",
+          "linkLabel": "See it on GitHub →"
+        }
+      ]
+    }
   },
   "og": {
     "homeAlt": "EU-DLT · DLT in Europe",
@@ -271,7 +487,9 @@
     "timelineTitle": "Timeline · DLT in Europe",
     "timelineDescription": "What's new in DLT in Europe. Every relevant item, newest first.",
     "aboutTitle": "About · DLT in Europe",
-    "aboutDescription": "What EU-DLT is, how an approved claim is checked against its source, and who runs the project."
+    "aboutDescription": "What EU-DLT is, where its claims come from, and who runs the project.",
+    "mcpTitle": "Connect AI · EU-DLT",
+    "mcpDescription": "Add EU-DLT to Claude, ChatGPT or Gemini for free, and ask about DLT and tokenization in Europe. Answers draw on official sources, each linked to its document."
   },
   "schema": {
     "home": "Home",
@@ -281,7 +499,7 @@
     "spatialCoverage": "Europe"
   },
   "llms": {
-    "summary": "EU-DLT is everything related to DLT finance and tokenization in Europe, built for your AI tools, updated weekly and open source. Ask your AI, or explore the map and the timeline. Every link is an approved claim, checked by a person and tied to its source. This is not legal advice.",
+    "summary": "EU-DLT is everything related to DLT finance and tokenization in Europe, built for your AI tools, updated weekly and open source. Ask your AI, or explore the map and the timeline. Every link comes from an official source and links to it. This is not legal advice.",
     "summaryEmpty": "There are no approved claims yet.",
     "summaryCounts": "The map lists {entities} {entityWord} and {links} {linkWord}.",
     "entityOne": "entity",
@@ -296,7 +514,7 @@
     "timeline": "Timeline",
     "timelineBlurb": "What's new in Europe, newest first",
     "about": "About",
-    "aboutBlurb": "What the project is, and how claims are checked",
+    "aboutBlurb": "What the project is, and where claims come from",
     "themes": "Themes",
     "entities": "Entities",
     "noneYet": "None yet.",
@@ -321,11 +539,11 @@
     "whyBody": "EU-DLT is one place for regulation and information on DLT based finance in Europe. It has started as a personal research project, and now it is published for anyone following the field, including regulators, compliance professionals, issuers, investors and operators.",
     "whoBody": "The project is not-for-profit and open source.",
     "guideTitle": "How it works",
-    "guideBody": "A claim is a statement on the map or the timeline. It is published only after a person has checked it against its source. The public pages show approved claims only.",
+    "guideBody": "A claim is a statement on the map or the timeline. Each claim comes from an official record or communication and links to it. The public pages show published claims only.",
     "guideItems": [
       {
         "label": "The weekly search",
-        "body": "Each week a search looks for new sources on DLT in Europe. A person checks what it finds before a claim is published."
+        "body": "Each week a search looks for new official sources on DLT in Europe. AI helps turn what it finds into claims, each linked to its source."
       },
       {
         "label": "The map",
@@ -337,7 +555,9 @@
       },
       {
         "label": "EU-DLT for AI",
-        "body": "A free connection for the AI app you already use. It answers from approved claims only, each with its source. Setup is on the homepage."
+        "body": "A free connection for the AI app you already use. It answers from published claims only, each with its source. Setup is on the",
+        "href": "/mcp",
+        "linkLabel": "Connect AI page."
       }
     ],
     "contributingTitle": "Contributing",

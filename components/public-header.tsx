@@ -59,8 +59,9 @@ export function PublicHeader({ entities, links }: { entities: number; links: num
     { href: "/map", label: copy.nav.map },
     { href: "/about", label: copy.nav.about },
   ];
+  const mcpCurrent = pathname === "/mcp";
   const menu = [
-    { href: "/#mcp", label: copy.nav.mcp },
+    { href: "/mcp", label: copy.nav.mcp },
     ...pages,
     { href: "/map#search", label: copy.nav.search },
     { href: "/login", label: copy.nav.signIn },
@@ -70,8 +71,12 @@ export function PublicHeader({ entities, links }: { entities: number; links: num
       <Wordmark />
       <nav aria-label={copy.nav.main} className="flex min-w-0 items-center pl-1 sm:items-stretch sm:pl-0">
         <a
-          href="/#mcp"
-          className="inline-flex min-h-9 shrink-0 items-center self-center rounded-full bg-[var(--ink)] px-4 text-sm font-medium text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          href="/mcp"
+          aria-current={mcpCurrent ? "page" : undefined}
+          className={cn(
+            "inline-flex min-h-9 shrink-0 items-center self-center rounded-full bg-[var(--ink)] px-4 text-sm font-medium text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            mcpCurrent && "ring-[1.5px] ring-[var(--ink)] ring-offset-2 ring-offset-[var(--paper)]",
+          )}
         >
           {copy.nav.mcp}
         </a>

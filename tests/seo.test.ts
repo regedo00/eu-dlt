@@ -62,11 +62,11 @@ test("robots stay closed off production and open the public site in production",
 });
 
 test("the sitemap lists the public pages and every map node", () => {
-  assert.deepEqual(sitemapEntries({ nodes: [] }), ["/", "/map", "/timeline", "/about"]);
+  assert.deepEqual(sitemapEntries({ nodes: [] }), ["/", "/mcp", "/map", "/timeline", "/about"]);
   const entries = sitemapEntries({
     nodes: [node({ id: "b", name: "B" }), node({ id: "a", name: "A" })],
   });
-  assert.deepEqual(entries, ["/", "/map", "/timeline", "/about", "/entity/a", "/entity/b"]);
+  assert.deepEqual(entries, ["/", "/mcp", "/map", "/timeline", "/about", "/entity/a", "/entity/b"]);
   assert.equal(entries.some((path) => path.startsWith("/drafts") || path.startsWith("/api")), false);
   assert.equal(publicCanonical("/"), "https://www.eu-dlt.com");
   assert.equal(publicCanonical("/map"), "https://www.eu-dlt.com/map");
@@ -136,7 +136,8 @@ test("llms.txt lists pages, themes, entities and the live MCP server", () => {
   const mcp = empty.slice(empty.indexOf("## MCP"), empty.indexOf("Last updated"));
   assert.equal(mcp.includes(MCP_ENDPOINT), true);
   for (const name of MCP_TOOLS) assert.equal(mcp.includes(name), true, name);
-  assert.equal(mcp.includes("https://www.eu-dlt.com/#mcp"), true);
+  assert.equal(mcp.includes("Setup: https://www.eu-dlt.com/mcp."), true);
+  assert.equal(mcp.includes("/#mcp"), false);
   assert.equal(empty.includes("Coming soon"), false);
   assert.equal(empty.includes("coming soon"), false);
   assert.equal(empty.includes("AT LAUNCH"), false);

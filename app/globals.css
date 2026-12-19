@@ -186,12 +186,12 @@
     color: #003399;
 }
 
-.public-shell #mcp {
+.public-shell :is(#mcp, #setup) {
     /* Pale blue on the dark ink band. Dark mode sets the flipped value below. */
     --on-ink-accent: #d6e4ff;
 }
 
-.public-shell #mcp :is(h1, h2) {
+.public-shell :is(#mcp, #setup) :is(h1, h2) {
     color: var(--paper);
 }
 
@@ -228,18 +228,25 @@
     color: #9db7ff;
 }
 
-.dark .public-shell #mcp {
+.dark .public-shell :is(#mcp, #setup) {
     /* Same accent, darkened so it stays readable once --ink turns light. */
     --on-ink-accent: #003399;
 }
 
-.dark .public-shell #mcp :is(h1, h2) {
+.dark .public-shell :is(#mcp, #setup) :is(h1, h2) {
     color: var(--paper);
 }
 
 @media (pointer: coarse) {
   .touch-h {
     min-height: 44px;
+  }
+}
+
+/* /mcp: smooth scrolling to its section anchors, only when the reader has not asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-smooth-scroll]) {
+    scroll-behavior: smooth;
   }
 }
 
