@@ -27,12 +27,12 @@ The thin "PROTOTYPE · NOT PRODUCTION CODE" line at the top of each image is not
 2. **Plain language.** No technical words outside the "Other apps & developers" tab and the "For developers" panel. The page never says a person checks, reviews or approves facts.
 3. **EXAMPLE data.** The four example questions are prompts, not published facts. The counts in the header ("181 entities · 430 links") come from the live data, not from the image.
 4. **Use the repo's own parts.** Tokens in `app/globals.css` and `.public-shell`, the fonts already loaded, shadcn/ui components in `components/ui/`, `lucide-react`. No new npm packages.
-5. **No backend change.** Nothing in `supabase/`. The MCP server's facts (tools, limits, caching) are copied into the page as static text.
-6. Follow `AGENTS.md`: plan first, one PR, run `npm test`, `npx tsc --noEmit` and `npm run build`.
+5. **One backend line only.** In `supabase/`, change only the `NOT_LEGAL_ADVICE` string. The MCP server's facts (tools, limits, caching) are copied into the page as static text.
+6. Follow `AGENTS.md`: plan first, one PR, run `npm test`, `npx tsc --noEmit`, `npm run build` and `deno check`.
 
-## Open points for Edoardo
+## Decisions (19 Dec 2026)
 
-- **"Official sources only" is a promise the data does not keep yet.** Remove non-official sources from the public data before this page goes live, or change the copy back.
-- **Approval is becoming automatic.** Other copy on the site, and the MCP server's `NOT_LEGAL_ADVICE` text, still say a person approves every claim. They are listed in `handoff.md` and need their own PR.
-- **Confirm** the production rate limits (60/min, 2,000/day). The server's defaults are these, but production can override them.
-- **Check** the Claude setup steps against the live Claude app.
+- **Official sources only.** The copy stays. Edoardo removes non-official sources from the public data.
+- **No claim of human review.** Approval is becoming automatic. The same PR updates every other place that says a person checks claims (homepage, entity page, About, `/llms.txt`, README, AGENTS.md, `docs/mcp-server.md`) and the MCP server's `NOT_LEGAL_ADVICE` text. The new server text is live only after Edoardo deploys the MCP function.
+- **Rate limits confirmed:** 60 calls a minute and 2,000 a day.
+- **Still to check:** the Claude setup steps against the live Claude app.

@@ -10,11 +10,25 @@ Facts on this page come from `supabase/functions/mcp/index.ts` and `supabase/fun
 ## Decisions behind this copy (18 Dec 2026)
 
 - **Approval is becoming automatic.** Edoardo decided that claims will be approved automatically, with AI doing most of the work. So this page never says that a person checks, reviews or approves facts. This is a change to the review process, decided by Edoardo, not by this page.
-- **Official sources only.** The page promises that every fact comes from an official record or communication: laws, EU institutions, regulators, central banks and market infrastructures. **This is not true of the data today.** A sample of 50 live sources (18 Dec) also had industry press releases, industry reports and position papers, one trade press article and one law firm analysis. Before this page goes live, either those sources are removed from the public data, or the copy changes back. Edoardo owns this.
-- **Other places still say a person checks every claim.** They are not part of this PR, but they will be wrong once approval is automatic. Change them together, in a separate PR:
-  - `messages/en.json`: `home.lede`, `home.mcpBody`, `entity.askNote`, `about.guideBody` (and the About "The weekly search" item).
-  - `supabase/functions/_shared/constants.ts`: `NOT_LEGAL_ADVICE` ("claims approved by a person"). This is the text every AI receives. It is backend, so it needs its own PR, a `deno check` and a manual deploy by Edoardo.
-  - `docs/mcp-server.md`, `README.md` and `DATA.md` wherever they describe human approval.
+- **Official sources only.** The page promises that every fact comes from an official record or communication: laws, EU institutions, regulators, central banks and market infrastructures. **Edoardo confirmed this (19 Dec).** A sample of 50 live sources on 18 Dec still had industry press releases, reports and position papers, one trade press article and one law firm analysis. Edoardo removes those from the public data; the copy stays.
+- **Other places still say a person checks every claim. Change them in this same PR**, so the whole site and the MCP server tell one story. Use exactly this copy:
+
+| Where | Today | New |
+|---|---|---|
+| `messages/en.json` `home.lede` | …updated weekly from web research and checked by a person. Or explore… | `Ask your AI about the European DLT ecosystem and get answers from a structured database of official sources, updated weekly. Or explore it yourself through an interactive map and a timeline.` |
+| `messages/en.json` `home.mcpBody` | …It answers only from claims a person has checked, and each answer includes the source. | `Connect this database to the AI app you already use. It is free. It answers from official sources only, and each answer includes the source.` |
+| `messages/en.json` `entity.askNote` | Every link is an approved claim, checked by a person against its source. Not legal advice. | `Every link comes from an official source and links to it. Not legal advice.` |
+| `messages/en.json` `about.guideBody` | …published only after a person has checked it against its source. The public pages show approved claims only. | `A claim is a statement on the map or the timeline. Each claim comes from an official record or communication and links to it. The public pages show published claims only.` |
+| `messages/en.json` `about.guideItems` "The weekly search" | …A person checks what it finds before a claim is published. | `Each week a search looks for new official sources on DLT in Europe. AI helps turn what it finds into claims, each linked to its source.` |
+| `messages/en.json` `about.guideItems` "EU-DLT for AI" | …It answers from approved claims only, each with its source. Setup is on the homepage. | `A free connection for the AI app you already use. It answers from published claims only, each with its source. Setup is on the Connect AI page.` (link "Connect AI page" to `/mcp` if the item supports a link; otherwise text only) |
+| `messages/en.json` `seo.summary` (used by `/llms.txt`) | …Every link is an approved claim, checked by a person and tied to its source. This is not legal advice. | `EU-DLT is everything related to DLT finance and tokenization in Europe, built for your AI tools, updated weekly and open source. Ask your AI, or explore the map and the timeline. Every link comes from an official source and links to it. This is not legal advice.` |
+| `supabase/functions/_shared/constants.ts` `NOT_LEGAL_ADVICE` | Not legal advice. This is a research aid built from claims approved by a person, each tied to a source. | `Not legal advice. This is a research aid built from claims taken from official sources, each tied to its source. Check the source before relying on it.` |
+| `docs/mcp-server.md` (lines 3 and 53) | …was approved by a person… / the `not_legal_advice` quote | Same meaning as above: claims come from official sources, each tied to its source. Quote the new `NOT_LEGAL_ADVICE` exactly. |
+| `README.md` (line 5), `AGENTS.md` (line 7) | Every claim is checked by a person… / A person checks every claim… | `Every claim comes from an official source and is tied to it.` |
+
+  - `NOT_LEGAL_ADVICE` is the text every AI receives with every answer. Changing it needs `DENO_NO_PACKAGE_JSON=1 deno check --no-config supabase/functions/mcp/index.ts` and any test that quotes it updated. It goes live only when Edoardo deploys the MCP function by hand; say so in the PR body.
+  - Do not change `docs/entity-approval-lifecycle.md` or any approval logic, migration or admin screen. The process change itself is Edoardo's, outside this PR.
+  - Keep "approved claims" where it describes data (for example the map's own text); only remove the claim that a person checks or approves.
 
 ---
 
@@ -85,7 +99,7 @@ No database fields. The page is static copy and static tool docs. Every value be
   - `DEFAULT_RATE_LIMIT_PER_MINUTE` 60, `DEFAULT_RATE_LIMIT_PER_DAY` 2,000, per IP address.
   - Over the limit: HTTP 429, a `Retry-After` header, JSON-RPC error code `-32029`.
   - `CACHE_CONTROL_PUBLIC` = `public, max-age=60` for one successful `tools/call`; `no-store` for errors.
-- **Flag:** the rate limits can be changed in production through `MCP_RATE_LIMIT_PER_MINUTE` and `MCP_RATE_LIMIT_PER_DAY`. I could not check the production values. Edoardo confirms 60 and 2,000 before merge. Put the numbers in `messages` (not computed from the Deno file, which the Next.js app must not import).
+- Rate limits: Edoardo confirmed on 19 Dec that production uses 60 a minute and 2,000 a day. Put the numbers in `messages` (not computed from the Deno file, which the Next.js app must not import).
 - Tool docs: `MCP_TOOL_DOCS` in `lib/mcp.ts`, one entry per name in `MCP_TOOLS`, same order:
   `{ name, title, description, params: { name, required }[], paramNote, returns }`. Add a test that `MCP_TOOL_DOCS.map(t => t.name)` equals `MCP_TOOLS`.
 
@@ -116,9 +130,10 @@ No database fields. The page is static copy and static tool docs. Every value be
 - [ ] Tony G follows the Claude steps (or ChatGPT) from scratch on a real account and asks one example question; and checks one developer snippet (Cursor or Claude Code) shows `eu-dlt` with 7 tools.
 - [ ] "Not legal advice" appears in the hero facts, in Good to know and in the footer.
 - [ ] The page never says that a person checks, reviews or approves facts.
+- [ ] Every row of the copy table under "Decisions behind this copy" is changed: searching the repo for "checked by a person", "a person checks", "a person has checked" and "approved by a person" finds nothing outside `docs/design/` and `docs/entity-approval-lifecycle.md`.
 
 ## Out of scope
-The MCP server and everything in `supabase/`, rate-limit values, Supabase, RLS, Server Actions, the map and d3, the homepage layout (beyond the one link), the timeline, entity and about pages (beyond the link change), the login page, admin. No live playground and no tool calls from the page.
+Everything in `supabase/` except the one `NOT_LEGAL_ADVICE` string; rate-limit values, Supabase, migrations, RLS, Server Actions, approval logic, the map and d3, the homepage layout (beyond the one link), the timeline, entity and about pages (beyond the link change and the copy table under "Decisions behind this copy"), the login page, admin. No live playground and no tool calls from the page.
 
 ---
 
@@ -298,11 +313,11 @@ Implement the /mcp page from docs/design/mcp-page/handoff.md in this repo. Read 
 
 - Use plan mode. Show me the plan (files to change and add, and how you will reuse home-mcp.tsx and McpCopyButton) and wait for my approval before you edit anything.
 - Create a branch from current master named ui/mcp-page. Do not commit to master. Open one pull request for this page only. Do not merge.
-- Follow the spec exactly, including the exact copy in "Layout and copy". The readers are lawyers, regulators, business and finance people: no technical words outside the "Other apps & developers" tab and the "For developers" panel. The page must never say that a person checks, reviews or approves facts. The spec wins over the images. The example questions are EXAMPLE prompts.
+- Follow the spec exactly, including the exact copy in "Layout and copy". The readers are lawyers, regulators, business and finance people: no technical words outside the "Other apps & developers" tab and the "For developers" panel. The site must never say that a person checks, reviews or approves facts. The spec wins over the images. The example questions are EXAMPLE prompts.
 - Build every snippet from MCP_ENDPOINT in lib/mcp.ts. Put the tool docs in MCP_TOOL_DOCS in lib/mcp.ts and add a test in tests/ that its names equal MCP_TOOLS, in order. Do not import anything from supabase/ into the Next.js app.
 - Reuse McpCopyButton and the tab pattern in components/home-mcp.tsx. Build "For developers" as a native <details>. Use existing shadcn/ui components, the tokens in app/globals.css and .public-shell, the fonts already loaded, and lucide-react. No new npm dependencies, no syntax highlighter.
-- Do not change anything in supabase/, migrations, RLS, Server Actions or the map. Do not change the other "checked by a person" copy listed under "Decisions behind this copy": that is a separate PR.
+- In the same PR, change the copy on other pages exactly as the table under "Decisions behind this copy" says: homepage, entity page, About, seo.summary (llms.txt), README.md, AGENTS.md, docs/mcp-server.md and the NOT_LEGAL_ADVICE string in supabase/functions/_shared/constants.ts. Nothing else in supabase/. No migrations, RLS, Server Actions, approval logic or map changes. Do not touch docs/entity-approval-lifecycle.md.
 - Point the Connect AI pill, the footer link and the entity page's "Connect AI →" to /mcp. Keep the homepage hero button on #mcp and add the "Full setup and tool reference →" link in the homepage section. Add /mcp to the sitemap and point llms.txt setup to /mcp.
-- Before opening the PR, run npm test, npx tsc --noEmit and npm run build, and fix what you break.
-- In the PR body: the plan, the change, the commands you ran with their results (test count, tsc, build), screenshots of /mcp at 1440 px and 390 px in light and dark, plus the developer tab and the open "For developers" panel, and the acceptance criteria ticked off. Say that the production rate limits (60/min, 2,000/day) still need Edoardo's confirmation.
+- Before opening the PR, run npm test, npx tsc --noEmit, npm run build and DENO_NO_PACKAGE_JSON=1 deno check --no-config supabase/functions/mcp/index.ts, and fix what you break.
+- In the PR body: the plan, the change, the commands you ran with their results (test count, tsc, build, deno check), screenshots of /mcp at 1440 px and 390 px in light and dark, plus the developer tab and the open "For developers" panel, and the acceptance criteria ticked off. Say that the new NOT_LEGAL_ADVICE text reaches AI apps only after Edoardo deploys the MCP function by hand.
 ```
