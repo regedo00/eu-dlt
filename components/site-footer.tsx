@@ -10,7 +10,7 @@ export function SiteFooter() {
         {copy.footer.legal}
       </span>
       <nav aria-label={copy.nav.footer} className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-        <a href="/#mcp" className="underline-offset-4 hover:underline">
+        <a href="/mcp" className="underline-offset-4 hover:underline">
           {copy.nav.mcp}
         </a>
         <a href="/timeline" className="underline-offset-4 hover:underline">

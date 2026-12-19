@@ -51,7 +51,7 @@ export function EntityAskAi({
         <div className="mt-3 flex flex-wrap gap-2">
           <McpCopyButton text={question} idle={copy.askCopy} copied={copy.askCopied} failed={failed} />
           <a
-            href="/#mcp"
+            href="/mcp"
             className="inline-flex min-h-10 items-center rounded-full bg-[var(--paper)] px-3 text-sm text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper)]"
           >
             {copy.askConnect}

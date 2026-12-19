@@ -4,7 +4,7 @@ Instructions for coding agents (Claude Code, Cursor and others) in this reposito
 
 ## What this is
 
-EU-DLT is a public map and timeline of approved claims about DLT and tokenised finance in Europe. A person checks every claim, and every claim is tied to its source. Live site: https://www.eu-dlt.com.
+EU-DLT is a public map and timeline of approved claims about DLT and tokenised finance in Europe. Every claim comes from an official source and is tied to it. Live site: https://www.eu-dlt.com.
 
 Stack: Next.js 16 (App Router), React 19, TypeScript, shadcn/ui, Supabase (Postgres, Auth, Edge Functions), Vercel.
 

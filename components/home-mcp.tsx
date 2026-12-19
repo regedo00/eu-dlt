@@ -1,45 +1,20 @@
 "use client";
 
-import { useState } from "react";
 import { McpCopyButton } from "@/components/mcp-copy-button";
+import { useSetupTabs } from "@/components/mcp-setup-tabs";
 import { useMessages } from "@/components/messages-provider";
-import { MCP_ENDPOINT, MCP_TOOLS } from "@/lib/mcp";
+import { MCP_CONFIG_JSON, MCP_ENDPOINT, MCP_SETUP_TABS, MCP_TOOLS, type McpSetupTab } from "@/lib/mcp";
 import { cn } from "@/lib/utils";
-
-const TABS = ["claude", "chatgpt", "gemini", "other"] as const;
-type Tab = (typeof TABS)[number];
 
 export function HomeMcp() {
   const copy = useMessages().home;
-  const [tab, setTab] = useState<Tab>("claude");
-  const config = `{
-  "mcpServers": {
-    "eu-dlt": {
-      "url": "${MCP_ENDPOINT}"
-    }
-  }
-}`;
-  const labels: Record<Tab, string> = {
+  const { tab, setTab, onKeyDown, tabId, panelId } = useSetupTabs("mcp");
+  const labels: Record<McpSetupTab, string> = {
     claude: copy.mcpTabClaude,
     chatgpt: copy.mcpTabChatgpt,
     gemini: copy.mcpTabGemini,
     other: copy.mcpTabOther,
   };
-
-  function selectTab(next: Tab) {
-    setTab(next);
-    document.getElementById(`mcp-tab-${next}`)?.focus();
-  }
-
-  function onTabsKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const index = TABS.indexOf(tab);
-    if (event.key === "ArrowRight") selectTab(TABS[(index + 1) % TABS.length]);
-    else if (event.key === "ArrowLeft") selectTab(TABS[(index - 1 + TABS.length) % TABS.length]);
-    else if (event.key === "Home") selectTab(TABS[0]);
-    else if (event.key === "End") selectTab(TABS[TABS.length - 1]);
-    else return;
-    event.preventDefault();
-  }
 
   return (
     <section id="mcp" className="scroll-mt-4 border-t-[1.5px] border-[var(--ink)] bg-[var(--ink)] px-4 py-10 text-[var(--paper)] lg:px-8">
@@ -65,18 +40,18 @@ export function HomeMcp() {
           aria-label={copy.mcpTabsLabel}
           aria-orientation="horizontal"
           className="flex gap-2 overflow-x-auto"
-          onKeyDown={onTabsKeyDown}
+          onKeyDown={onKeyDown}
         >
-          {TABS.map((item) => {
+          {MCP_SETUP_TABS.map((item) => {
             const selected = item === tab;
             return (
               <button
                 key={item}
                 type="button"
                 role="tab"
-                id={`mcp-tab-${item}`}
+                id={tabId(item)}
                 aria-selected={selected}
-                aria-controls={`mcp-panel-${item}`}
+                aria-controls={panelId(item)}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setTab(item)}
                 className={cn(
@@ -91,17 +66,17 @@ export function HomeMcp() {
             );
           })}
         </div>
-        {TABS.map((item) => (
+        {MCP_SETUP_TABS.map((item) => (
           <div
             key={item}
             role="tabpanel"
-            id={`mcp-panel-${item}`}
-            aria-labelledby={`mcp-tab-${item}`}
+            id={panelId(item)}
+            aria-labelledby={tabId(item)}
             hidden={item !== tab}
             className="mt-4"
           >
             {item === "other" ? (
-              <OtherPanel config={config} />
+              <OtherPanel config={MCP_CONFIG_JSON} />
             ) : (
               <AppPanel
                 steps={item === "claude" ? copy.mcpClaudeSteps : item === "chatgpt" ? copy.mcpChatgptSteps : copy.mcpGeminiSteps}
@@ -111,6 +86,14 @@ export function HomeMcp() {
             )}
           </div>
         ))}
+        <p className="mt-6">
+          <a
+            href="/mcp"
+            className="text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper)]"
+          >
+            {copy.mcpFullSetup}
+          </a>
+        </p>
       </div>
     </section>
   );
