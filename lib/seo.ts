@@ -14,6 +14,8 @@ export const TIMELINE_TITLE = copy.seo.timelineTitle;
 export const TIMELINE_DESCRIPTION = copy.seo.timelineDescription;
 export const ABOUT_TITLE = copy.seo.aboutTitle;
 export const ABOUT_DESCRIPTION = copy.seo.aboutDescription;
+export const MCP_TITLE = copy.seo.mcpTitle;
+export const MCP_DESCRIPTION = copy.seo.mcpDescription;
 
 const PRIVATE_PATHS = ["/drafts", "/confirmed", "/admins", "/login", "/api"] as const;
 
@@ -85,7 +87,7 @@ export function robotsConfig(env: Env = process.env): {
 
 export function sitemapEntries(graph: Pick<NetworkGraph, "nodes">): string[] {
   const entities = graph.nodes.map((node) => `/entity/${node.id}`).sort();
-  return ["/", "/map", "/timeline", "/about", ...entities];
+  return ["/", "/mcp", "/map", "/timeline", "/about", ...entities];
 }
 
 const GOVERNMENT = new Set(["EU institution", "National authority", "Central bank", "International body"]);
@@ -222,7 +224,7 @@ export function llmsText(
     fill(text.llms.mcpBody, {
       url: MCP_ENDPOINT,
       tools: MCP_TOOLS.join(", "),
-      setup: `${base}/#mcp`,
+      setup: `${base}/mcp`,
     }),
     "",
     fill(text.llms.updated, { date: updated }),

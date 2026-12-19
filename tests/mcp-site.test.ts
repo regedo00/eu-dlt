@@ -64,14 +64,23 @@ function withoutComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
-test("the header and footer link to the MCP section", () => {
-  const header = source("components/public-header.tsx");
-  const footer = source("components/site-footer.tsx");
-  assert.match(withoutComments(header), /href="\/#mcp"/);
-  assert.match(withoutComments(header), /href: "\/timeline"[\s\S]*href: "\/map"[\s\S]*href: "\/about"/);
-  assert.equal(withoutComments(header).includes("size-[18px]"), false);
-  assert.match(withoutComments(footer), /href="\/#mcp"/);
-  assert.match(withoutComments(footer), /copy\.footer\.legal/);
+test("the header, footer and entity page link to the /mcp page", () => {
+  const header = withoutComments(source("components/public-header.tsx"));
+  const footer = withoutComments(source("components/site-footer.tsx"));
+  const entity = withoutComments(source("components/entity-ask-ai.tsx"));
+  assert.match(header, /href="\/mcp"/);
+  assert.match(header, /href: "\/mcp", label: copy\.nav\.mcp/);
+  assert.match(header, /const mcpCurrent = pathname === "\/mcp"/);
+  assert.match(header, /aria-current=\{mcpCurrent \? "page" : undefined\}/);
+  assert.match(header, /ring-\[1\.5px\] ring-\[var\(--ink\)\]/);
+  assert.equal(header.includes("/#mcp"), false);
+  assert.match(header, /href: "\/timeline"[\s\S]*href: "\/map"[\s\S]*href: "\/about"/);
+  assert.equal(header.includes("size-[18px]"), false);
+  assert.match(footer, /href="\/mcp"/);
+  assert.equal(footer.includes("/#mcp"), false);
+  assert.match(footer, /copy\.footer\.legal/);
+  assert.match(entity, /href="\/mcp"/);
+  assert.equal(entity.includes("/#mcp"), false);
 });
 
 test("the homepage MCP block uses the live endpoint and an enabled copy button", () => {
@@ -83,11 +92,16 @@ test("the homepage MCP block uses the live endpoint and an enabled copy button",
   assert.equal(block.includes("mcpPlanned"), false);
   assert.equal(block.includes("mcpConfigUrl"), false);
   assert.match(block, /<McpCopyButton /);
-  assert.match(block, /"eu-dlt":/);
+  assert.match(block, /MCP_CONFIG_JSON/);
+  assert.match(source("lib/mcp.ts"), /"eu-dlt":/);
   assert.equal(block.includes('"dlt-finance"'), false);
+  assert.equal(source("lib/mcp.ts").includes('"dlt-finance"'), false);
   assert.equal(SERVER_NAME, "eu-dlt");
-  assert.match(block, /useState<Tab>\("claude"\)/);
+  assert.match(block, /useSetupTabs\("mcp"\)/);
+  assert.match(source("components/mcp-setup-tabs.tsx"), /useState<McpSetupTab>\("claude"\)/);
   assert.match(block, /role="tablist"/);
+  assert.match(block, /href="\/mcp"[\s\S]*copy\.mcpFullSetup/);
+  assert.match(catalog, /"mcpFullSetup": "Full setup and tool reference →"/);
   assert.ok(block.indexOf("mcpExamples") < block.indexOf('role="tablist"'));
   assert.match(catalog, /"mcpTabClaude": "Claude"/);
   assert.match(catalog, /"mcpTabOther": "Other apps"/);
