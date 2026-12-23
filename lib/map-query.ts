@@ -64,13 +64,17 @@ export type MapRowSelect = (columns: string) => Promise<{
   error: { message: string } | null;
 }>;
 
-export async function selectMapThemeRows(select: MapRowSelect): Promise<{ rows: Record<string, unknown>[] }> {
+// A failed theme read still lets the map load, with no themes. `ok` says
+// whether the read worked, so a map without themes is not cached.
+export async function selectMapThemeRows(
+  select: MapRowSelect,
+): Promise<{ rows: Record<string, unknown>[]; ok: boolean }> {
   try {
     const result = await select(MAP_THEME_COLUMNS);
-    if (result.error || !result.data) return { rows: [] };
-    return { rows: result.data };
+    if (result.error || !result.data) return { rows: [], ok: false };
+    return { rows: result.data, ok: true };
   } catch {
-    return { rows: [] };
+    return { rows: [], ok: false };
   }
 }
 

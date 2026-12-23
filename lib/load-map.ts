@@ -4,12 +4,13 @@ import { cache } from "react";
 import { messages } from "./messages";
 import { selectMapClaimRows, selectMapThemeRows } from "./map-query";
 import { buildNetwork, toMapClaim, withThemes, type NetworkGraph } from "./network";
-import { createCachedMapLoader, MapLoadError } from "./public-map-cache";
+import { createCachedMapLoader, MapLoadError, UncachedMapGraph } from "./public-map-cache";
 import { publicEnv } from "./supabase/env";
 import { createPublicClient } from "./supabase/public";
 
 // The stateless publishable client. No cookies and no secret key, so one
-// cached map serves every visitor. A failed read throws and is not cached.
+// cached map serves every visitor. A failed read throws and is not cached;
+// a map whose themes failed is still shown, but not cached.
 async function fetchMapGraph(): Promise<NetworkGraph> {
   const supabase = createPublicClient();
   if (!supabase) throw new MapLoadError(messages().errors.mapLoad);
@@ -26,7 +27,9 @@ async function fetchMapGraph(): Promise<NetworkGraph> {
   ]);
   if (!loaded.rows) throw new MapLoadError(loaded.notice);
   const claims = loaded.rows.map((row) => toMapClaim(row));
-  return withThemes(buildNetwork(claims), themes.rows);
+  const graph = withThemes(buildNetwork(claims), themes.rows);
+  if (!themes.ok) throw new UncachedMapGraph(graph);
+  return graph;
 }
 
 // Cached across requests for an hour, under PUBLIC_MAP_CACHE_TAG.

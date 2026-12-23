@@ -22,6 +22,17 @@ export class MapLoadError extends Error {
   }
 }
 
+// Thrown inside the cached fetcher when the claims loaded but the themes did
+// not. This request still gets the map, and the cache does not keep it.
+export class UncachedMapGraph extends Error {
+  readonly graph: NetworkGraph;
+  constructor(graph: NetworkGraph) {
+    super("The map themes could not be loaded. This map is not cached.");
+    this.name = "UncachedMapGraph";
+    this.graph = graph;
+  }
+}
+
 // The shape of unstable_cache from next/cache, narrowed to this one use.
 export type CacheWrap = (
   fetchGraph: () => Promise<NetworkGraph>,
@@ -44,6 +55,7 @@ export function createCachedMapLoader(deps: {
       return { graph: await cached(), notice: "" };
     } catch (error) {
       if (error instanceof MapLoadError) return { graph: emptyNetwork(), notice: error.notice };
+      if (error instanceof UncachedMapGraph) return { graph: error.graph, notice: "" };
       throw error;
     }
   };

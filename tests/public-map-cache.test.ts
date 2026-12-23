@@ -10,6 +10,7 @@ import {
   PUBLIC_MAP_CACHE_TAG,
   PUBLIC_MAP_REVALIDATE_SECONDS,
   revalidatePublicMap,
+  UncachedMapGraph,
   type CacheWrap,
 } from "../lib/public-map-cache";
 
@@ -147,6 +148,43 @@ test("revalidatePublicMap expires the tag now, so the next call reads fresh rows
 
   assert.deepEqual(cache.expired, [{ tag: "public-map", profile: { expire: 0 } }]);
   assert.equal((await load()).graph.nodes[0]?.name, "After");
+  assert.equal(fetches, 2);
+});
+
+test("a map without its themes is shown but not cached, and the full map is cached next", async () => {
+  const cache = fakeCache();
+  const themeless = graph("DLT Pilot Regime");
+  const full: NetworkGraph = {
+    ...graph("DLT Pilot Regime"),
+    themes: [
+      {
+        slug: "settlement",
+        label: "Settlement",
+        description: "",
+        groupSlug: "market",
+        groupLabel: "Market",
+        groupSort: 1,
+        sort: 1,
+      },
+    ],
+  };
+  let fetches = 0;
+  const load = createCachedMapLoader({
+    configured: () => true,
+    fetchGraph: async () => {
+      fetches += 1;
+      if (fetches === 1) throw new UncachedMapGraph(themeless);
+      return full;
+    },
+    cache: cache.wrap,
+  });
+
+  assert.deepEqual(await load(), { graph: themeless, notice: "" });
+  assert.equal(cache.entries.size, 0);
+
+  assert.deepEqual(await load(), { graph: full, notice: "" });
+  assert.equal(cache.entries.size, 1);
+  assert.deepEqual(await load(), { graph: full, notice: "" });
   assert.equal(fetches, 2);
 });
 
