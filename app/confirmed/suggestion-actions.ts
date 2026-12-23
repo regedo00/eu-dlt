@@ -18,6 +18,7 @@ import {
 } from "@/lib/confirmed-suggestions";
 import { suggestionRunNotice } from "@/lib/maintenance";
 import { loadConfirmedClaimCandidates, loadConfirmedSuggestions } from "@/lib/load-confirmed-suggestions";
+import { revalidatePublicMap } from "@/lib/public-map-cache";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID_RE =
@@ -28,6 +29,7 @@ function jobOf(formData: FormData): string {
 }
 
 function refreshConfirmed() {
+  revalidatePublicMap();
   revalidatePath("/confirmed", "layout");
   revalidatePath("/");
 }

@@ -26,11 +26,14 @@ export async function GET(request: Request) {
   const { filtered } = timelineRowsForQuery(loaded.graph, query);
   const rows = sliceTimelinePage(filtered, offset, limit);
   const nextOffset = offset + rows.length;
-  return Response.json({
-    rows,
-    total: filtered.length,
-    offset,
-    nextOffset,
-    hasMore: nextOffset < filtered.length,
-  });
+  return Response.json(
+    {
+      rows,
+      total: filtered.length,
+      offset,
+      nextOffset,
+      hasMore: nextOffset < filtered.length,
+    },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } },
+  );
 }

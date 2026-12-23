@@ -32,6 +32,7 @@ import { requireAdmin } from "@/lib/auth";
 import { gatewayModel, postGateway } from "@/lib/maintenance";
 import { readPublicPage } from "@/lib/page-text";
 import { loadPrompt } from "@/lib/prompts";
+import { revalidatePublicMap } from "@/lib/public-map-cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUrl } from "@/lib/urls";
 
@@ -425,6 +426,7 @@ export async function updateDraft(_state: ActionState, formData: FormData): Prom
 
   revalidateDraft(claimId);
   if (intent === "approve") {
+    revalidatePublicMap();
     revalidatePath("/confirmed");
     revalidatePath(`/confirmed/${claimId}`);
     const sourceId = draft.sources[0]?.id ?? "";
@@ -536,6 +538,7 @@ export async function attachDraftToClaim(_state: ActionState, formData: FormData
       ok: false,
     };
   }
+  revalidatePublicMap();
   const newId = typeof data === "string" ? data : "";
   if (newId === "") {
     return { error: attachEntityFailure(promoted.approvedNames, "The source was not added."), ok: false };
