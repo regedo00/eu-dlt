@@ -32,6 +32,7 @@ import { requireAdmin } from "@/lib/auth";
 import { gatewayModel, postGateway } from "@/lib/maintenance";
 import { readPublicPage } from "@/lib/page-text";
 import { loadPrompt } from "@/lib/prompts";
+import { revalidatePublicMap } from "@/lib/public-map-cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUrl } from "@/lib/urls";
 
@@ -316,7 +317,12 @@ function draftInput(draft: OpenDraft, formData: FormData): ApprovalInput {
   };
 }
 
-async function applySteps(supabase: Supabase, steps: ApprovalStep[]): Promise<string | null> {
+// `promoted` is true when an entity or source was approved before a later
+// step failed, so the caller can expire the public map.
+async function applySteps(
+  supabase: Supabase,
+  steps: ApprovalStep[],
+): Promise<{ error: string | null; promoted: boolean }> {
   let sourcePromoted = false;
   let entityPromoted = false;
   for (const step of steps) {
@@ -327,12 +333,12 @@ async function applySteps(supabase: Supabase, steps: ApprovalStep[]): Promise<st
       if (sourcePromoted) parts.push("A source was approved.");
       if (parts.length > 0) parts.push("The claim was not.");
       const prefix = parts.length > 0 ? `${parts.join(" ")} ` : "";
-      return prefix + failure;
+      return { error: prefix + failure, promoted: entityPromoted || sourcePromoted };
     }
     if (step.op === "promote-source") sourcePromoted = true;
     if (step.op === "promote-entity") entityPromoted = true;
   }
-  return null;
+  return { error: null, promoted: entityPromoted || sourcePromoted };
 }
 
 async function promoteOpenEntities(
@@ -420,11 +426,15 @@ export async function updateDraft(_state: ActionState, formData: FormData): Prom
   const plan = intent === "approve" ? approvalPlan(input) : savePlan(input);
   if ("blockers" in plan) return { error: plan.blockers.join(" "), ok: false };
 
-  const failure = await applySteps(supabase, plan.steps);
-  if (failure) return { error: failure, ok: false };
+  const result = await applySteps(supabase, plan.steps);
+  if (result.error) {
+    if (result.promoted) revalidatePublicMap();
+    return { error: result.error, ok: false };
+  }
 
   revalidateDraft(claimId);
   if (intent === "approve") {
+    revalidatePublicMap();
     revalidatePath("/confirmed");
     revalidatePath(`/confirmed/${claimId}`);
     const sourceId = draft.sources[0]?.id ?? "";
@@ -501,8 +511,8 @@ export async function attachDraftToClaim(_state: ActionState, formData: FormData
   const input = draftInput(draft, formData);
   const saved = savePlan(input);
   if ("blockers" in saved) return { error: saved.blockers.join(" "), ok: false };
-  const failure = await applySteps(supabase, saved.steps);
-  if (failure) return { error: failure, ok: false };
+  const applied = await applySteps(supabase, saved.steps);
+  if (applied.error) return { error: applied.error, ok: false };
   revalidateDraft(claimId);
 
   const target = await loadTarget(supabase, targetId);
@@ -526,16 +536,19 @@ export async function attachDraftToClaim(_state: ActionState, formData: FormData
     ? await promoteOpenEntities(supabase, input.entities ?? [])
     : { approvedNames: [], error: null };
   if (promoted.error) {
+    if (promoted.approvedNames.length > 0) revalidatePublicMap();
     return { error: attachEntityFailure(promoted.approvedNames, promoted.error), ok: false };
   }
 
   const { data, error } = await supabase.rpc(call.rpc, call.args);
   if (error) {
+    if (promoted.approvedNames.length > 0) revalidatePublicMap();
     return {
       error: attachEntityFailure(promoted.approvedNames, dbMessage(error, "The source was not added.")),
       ok: false,
     };
   }
+  revalidatePublicMap();
   const newId = typeof data === "string" ? data : "";
   if (newId === "") {
     return { error: attachEntityFailure(promoted.approvedNames, "The source was not added."), ok: false };

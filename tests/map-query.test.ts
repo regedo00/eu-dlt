@@ -71,11 +71,18 @@ test("a theme-read error leaves the claims and adds no notice", async () => {
   const themes = await selectMapThemeRows(async () => {
     return { data: null, error: { message: "relation map_entity_themes does not exist" } };
   });
-  assert.deepEqual(themes.rows, []);
+  assert.deepEqual(themes, { rows: [], ok: false });
   const thrown = await selectMapThemeRows(async () => {
     throw new Error("network down");
   });
-  assert.deepEqual(thrown.rows, []);
+  assert.deepEqual(thrown, { rows: [], ok: false });
+  const empty = await selectMapThemeRows(async () => ({ data: null, error: null }));
+  assert.deepEqual(empty, { rows: [], ok: false });
+  const themeRow = { entity_id: row.from_entity_id, theme_slug: "settlement", theme_label: "Settlement" };
+  const read = await selectMapThemeRows(async () => ({ data: [themeRow], error: null }));
+  assert.deepEqual(read, { rows: [themeRow], ok: true });
+  const none = await selectMapThemeRows(async () => ({ data: [], error: null }));
+  assert.deepEqual(none, { rows: [], ok: true });
   const loaded = await selectMapClaimRows(async () => ({ data: [row], error: null }));
   assert.equal(loaded.notice, "");
   assert.equal(loaded.rows?.length, 1);

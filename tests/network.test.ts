@@ -418,6 +418,7 @@ test("the page keeps the secret key and the draft graph off the reader", () => {
     "components/site-footer.tsx",
     "lib/network.ts",
     "lib/load-map.ts",
+    "lib/supabase/public.ts",
     "lib/network-layout.ts",
   ];
   for (const file of files) {
@@ -455,8 +456,14 @@ test("the page keeps the secret key and the draft graph off the reader", () => {
   assert.equal(map.includes("recenterSimulation"), true);
   assert.equal(map.includes("paintOrder"), true);
   const loader = readFileSync(join(root, "lib/load-map.ts"), "utf8");
-  assert.equal(loader.includes('from "./supabase/server"'), true);
+  assert.equal(loader.includes('from "./supabase/public"'), true);
+  assert.equal(loader.includes('from "./supabase/server"'), false);
   assert.equal(loader.includes("map_claims"), true);
+  const publicClient = readFileSync(join(root, "lib/supabase/public.ts"), "utf8");
+  assert.equal(publicClient.includes('from "@supabase/supabase-js"'), true);
+  assert.equal(publicClient.includes("next/headers"), false);
+  assert.equal(publicClient.includes("@supabase/ssr"), false);
+  assert.equal(publicClient.includes("SECRET"), false);
   const migration = readFileSync(
     join(root, "supabase/migrations/20261119120000_public_map_read.sql"),
     "utf8",

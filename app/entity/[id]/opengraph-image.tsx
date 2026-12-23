@@ -19,5 +19,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   if (!page) notFound();
   const jurisdiction = page.node.jurisdiction.trim();
   const kicker = [kindLabel(page.node.kind), jurisdiction].filter((part) => part !== "").join(" · ");
-  return new ImageResponse(<OgFrame title={page.node.name} kicker={kicker.toUpperCase()} />, { ...size });
+  return new ImageResponse(<OgFrame title={page.node.name} kicker={kicker.toUpperCase()} />, {
+    ...size,
+    headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
+  });
 }

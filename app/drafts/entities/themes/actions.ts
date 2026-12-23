@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { dbMessage } from "@/lib/db-message";
 import { themeInputProblems } from "@/lib/entity-themes";
+import { revalidatePublicMap } from "@/lib/public-map-cache";
 import { createClient } from "@/lib/supabase/server";
 
 export type ThemeActionState = { error: string; ok: boolean };
@@ -11,6 +12,7 @@ export type ThemeActionState = { error: string; ok: boolean };
 const start: ThemeActionState = { error: "", ok: false };
 
 function refresh() {
+  revalidatePublicMap();
   revalidatePath("/drafts/entities/themes");
   revalidatePath("/drafts/entities");
   revalidatePath("/confirmed");

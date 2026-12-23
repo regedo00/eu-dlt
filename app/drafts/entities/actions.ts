@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { dbMessage } from "@/lib/db-message";
 import { approveSelectedResult, draftEntityEdit } from "@/lib/entity-review";
+import { revalidatePublicMap } from "@/lib/public-map-cache";
 import { createClient } from "@/lib/supabase/server";
 
 export type EntityActionState = { error: string; ok: boolean; detail: string; summary: string };
@@ -12,6 +13,7 @@ export type EntityActionState = { error: string; ok: boolean; detail: string; su
 const start: EntityActionState = { error: "", ok: false, detail: "", summary: "" };
 
 function refresh(id = "") {
+  revalidatePublicMap();
   revalidatePath("/drafts/entities");
   revalidatePath("/drafts/entities/themes");
   revalidatePath("/drafts");

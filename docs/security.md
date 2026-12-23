@@ -2,7 +2,7 @@
 
 ## Why `public.map_claims` is a security-definer view
 
-The public map reads one object: `public.map_claims`. The browser uses the publishable key, so the database sees `anon`, or `authenticated` when a session cookie is present.
+The public map reads one object: `public.map_claims`. The site reads it on the server with the publishable key and no session (`lib/supabase/public.ts`), so the database sees `anon`. Other callers with the publishable key are seen as `anon`, or `authenticated` when a session cookie is present.
 
 ```
 public.map_claims          view, security_invoker = false, security_barrier = true
@@ -23,6 +23,7 @@ public.map_claims          view, security_invoker = false, security_barrier = tr
 - The view keeps `security_barrier = true` and stays in `public` with SELECT only for `anon` and `authenticated`. `reader` stays out of the Data API schemas.
 - A migration that drops and recreates the view restores the grants and the `COMMENT ON VIEW` (see `supabase/migrations/20261124140500_security_hardening.sql`).
 - `supabase/tests/public_map.sql` and `supabase/tests/security_hardening.sql` still pass.
+- The rows do not depend on who is asking. `loadMap()` (`lib/load-map.ts`) caches the map graph across requests for an hour under the `public-map` tag (`lib/public-map-cache.ts`), and one cached copy serves every visitor. An admin action that changes what `map_claims` or `map_entity_themes` return calls `revalidatePublicMap()`.
 
 `public.map_entity_themes` is the same kind of read, for themes:
 

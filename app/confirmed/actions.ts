@@ -13,6 +13,7 @@ import {
 } from "@/lib/confirmed-edit";
 import { dbMessage } from "@/lib/db-message";
 import { newVersionCall, newVersionDraftHref } from "@/lib/new-claim-version";
+import { revalidatePublicMap } from "@/lib/public-map-cache";
 import { rejectClaimCall } from "@/lib/reject-claim";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +27,7 @@ async function saveEdit(
   if (!supabase) return { error: "The row was not saved." };
   const { error } = await supabase.rpc(call.rpc, call.args);
   if (error) return { error: dbMessage(error, "The row was not saved.") };
+  revalidatePublicMap();
   revalidatePath("/confirmed");
   revalidatePath("/");
   if (detailPath !== "") revalidatePath(detailPath);
@@ -60,8 +62,10 @@ export async function rejectClaim(formData: FormData) {
   const { error } = await supabase.rpc(call.rpc, call.args);
   if (error) redirect("/confirmed?notice=reject-failed");
 
+  revalidatePublicMap();
   revalidatePath("/confirmed");
   revalidatePath(`/confirmed/${call.args.claim_id}`);
+  revalidatePath("/");
   redirect("/confirmed?notice=rejected");
 }
 
