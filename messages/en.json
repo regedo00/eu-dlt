@@ -35,7 +35,7 @@
     "guidance": "Guidance"
   },
   "home": {
-    "title": "DLT",
+    "title": "DLT Finance",
     "titleEmphasis": "in Europe",
     "tagline": "Everything related to DLT finance and tokenization. Built for your AI tools. Updated weekly. Open source.",
     "lede": "Ask your AI about the European DLT ecosystem and get answers from a structured database of official sources, updated weekly. Or explore it yourself through an interactive map and a timeline.",
@@ -473,14 +473,14 @@
     }
   },
   "og": {
-    "homeAlt": "EU-DLT · DLT in Europe",
-    "homeTitle": "EU-DLT · DLT in Europe",
+    "homeAlt": "EU-DLT · DLT Finance in Europe",
+    "homeTitle": "EU-DLT · DLT Finance in Europe",
     "homeKicker": "BUILT FOR YOUR AI · OPEN SOURCE",
     "entityAlt": "EU-DLT entity",
     "host": "www.eu-dlt.com"
   },
   "seo": {
-    "homeTitle": "DLT in Europe",
+    "homeTitle": "DLT Finance in Europe",
     "homeDescription": "Everything related to DLT finance and tokenization in Europe. Built for your AI tools. Updated weekly. Open source.",
     "mapTitle": "Map · DLT in Europe",
     "mapDescription": "A network graph of DLT in Europe. Select an entity to read its links and sources.",
