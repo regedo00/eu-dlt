@@ -18,6 +18,8 @@ import {
 export const ZOOM_MIN = 0.15;
 export const ZOOM_MAX = 4;
 export const ZOOM_MS = 400;
+/** How far past the full fit the reader can zoom out. */
+const ZOOM_FLOOR_RATIO = 0.85;
 export const DRAG_ALPHA = 0.25;
 export const RESIZE_ALPHA = 0.3;
 
@@ -76,6 +78,10 @@ export type LabelCandidate = {
   degree: number;
   /** Always drawn, even when the box overlaps another label. */
   priority: boolean;
+  /** Linked to the selected node. Placed before the other labels, but never over one. */
+  neighbor?: boolean;
+  /** Drawn larger and bold, so its box is larger too. */
+  selected?: boolean;
 };
 
 type LabelBox = { x: number; y: number; w: number; h: number };
@@ -87,8 +93,8 @@ function boxesOverlap(left: LabelBox, right: LabelBox): boolean {
 /** Label box in graph units. Screen size stays constant because the font is divided by zoom. */
 export function labelBox(node: LabelCandidate, screenPx: number, zoom: number, pad = 4): LabelBox {
   const scale = zoom > 0 ? zoom : 1;
-  const font = screenPx / scale;
-  const width = Math.max(node.name.length, 1) * font * 0.58;
+  const font = labelTextStyle(screenPx, zoom, node.selected === true).fontSize;
+  const width = Math.max(node.name.length, 1) * font * (node.selected ? 0.62 : 0.58);
   const height = font;
   const padGraph = pad / scale;
   return {
@@ -101,7 +107,8 @@ export function labelBox(node: LabelCandidate, screenPx: number, zoom: number, p
 
 /**
  * Greedy labels, highest degree first. Priority labels are kept even when they overlap.
- * The rest are skipped when their box would hit one already placed.
+ * Neighbours of the selected node come next, then the rest. Both are skipped when their
+ * box would hit one already placed.
  */
 export function placeLabels(
   nodes: readonly LabelCandidate[],
@@ -112,7 +119,9 @@ export function placeLabels(
   const byRank = (left: LabelCandidate, right: LabelCandidate) =>
     right.degree - left.degree || left.id.localeCompare(right.id);
   const priority = nodes.filter((node) => node.priority).sort(byRank);
-  const rest = nodes.filter((node) => !node.priority).sort(byRank);
+  const rest = nodes
+    .filter((node) => !node.priority)
+    .sort((left, right) => Number(right.neighbor === true) - Number(left.neighbor === true) || byRank(left, right));
   const boxes: LabelBox[] = [];
   const ids = new Set<string>();
   for (const node of priority) {
@@ -164,6 +173,42 @@ export function fitView(
   const innerH = Math.max(height - pad * 2, 1);
   const k = Math.min(1, Math.max(ZOOM_MIN, Math.min(innerW / Math.max(maxX - minX, 1), innerH / Math.max(maxY - minY, 1))));
   return { k, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+}
+
+/** Smallest zoom for a graph that fits at `fitK`: slightly past the full fit, never above it. */
+export function zoomFloor(fitK: number): number {
+  return Math.max(ZOOM_MIN, fitK * ZOOM_FLOOR_RATIO);
+}
+
+export type ScreenBox = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * The part of the canvas a right-side panel leaves free, in canvas pixels. A panel beside,
+ * below or above the canvas, or one that spans its whole width (a bottom sheet), takes nothing.
+ */
+export function unobstructedBox(canvas: ScreenBox, panel: ScreenBox | null): ScreenBox {
+  const width = canvas.right - canvas.left;
+  const box = { left: 0, top: 0, right: width, bottom: canvas.bottom - canvas.top };
+  if (!panel) return box;
+  const overlaps =
+    panel.left < canvas.right && panel.right > canvas.left && panel.top < canvas.bottom && panel.bottom > canvas.top;
+  const onTheRight = panel.left > canvas.left && panel.right >= canvas.right;
+  return overlaps && onTheRight ? { ...box, right: panel.left - canvas.left } : box;
+}
+
+function axisShift(start: number, end: number, low: number, high: number): number {
+  if (end - start > high - low) return (low + high) / 2 - (start + end) / 2;
+  if (start < low) return low - start;
+  if (end > high) return high - end;
+  return 0;
+}
+
+/** Smallest screen-pixel move that brings `target` inside `box`. Zero when it already is. */
+export function panIntoView(target: ScreenBox, box: ScreenBox): { dx: number; dy: number } {
+  return {
+    dx: axisShift(target.left, target.right, box.left, box.right),
+    dy: axisShift(target.top, target.bottom, box.top, box.bottom),
+  };
 }
 
 export function linkDegrees(

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { drag, select, zoom, zoomIdentity, type Simulation, type ZoomBehavior } from "d3";
+import { drag, select, zoom, zoomIdentity, zoomTransform, type Simulation, type ZoomBehavior } from "d3";
 import { useMessages } from "@/components/messages-provider";
 import { fill } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
@@ -35,21 +35,26 @@ import {
   linkDegrees,
   linkNode,
   fitView,
+  labelBox,
   labelScreenSize,
   labelTextStyle,
   nodeRadius,
+  panIntoView,
   parseLabelsParam,
   placeLabels,
   prepareNodes,
   recenterSimulation,
   sameIdSet,
   settleSimulation,
+  unobstructedBox,
+  zoomFloor,
   type LabelCandidate,
   ZOOM_MAX,
   ZOOM_MIN,
   ZOOM_MS,
   type ForceLink,
   type ForceNode,
+  type ScreenBox,
 } from "@/lib/network-layout";
 import { cn } from "@/lib/utils";
 
@@ -62,6 +67,15 @@ type MapModel = {
 function zoomDuration(): number {
   if (typeof window === "undefined") return ZOOM_MS;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ZOOM_MS;
+}
+
+/** Breathing room, in screen pixels, around a node that is panned into view. */
+const PAN_MARGIN = 12;
+
+/** The canvas area the detail panel leaves free. Today the panel sits beside or below the canvas. */
+function freeBox(svg: SVGSVGElement): ScreenBox {
+  const panel = document.getElementById("map-detail");
+  return unobstructedBox(svg.getBoundingClientRect(), panel?.getBoundingClientRect() ?? null);
 }
 
 function applyPositions(model: MapModel | null, layer: SVGGElement | null) {
@@ -126,6 +140,7 @@ export function NetworkMap({
   const [labelMode, setLabelMode] = useState<"auto" | "all">(initialLabelMode);
   const [placedIds, setPlacedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [zoomK, setZoomK] = useState(1);
+  const [minK, setMinK] = useState(ZOOM_MIN);
   const [screenPx, setScreenPx] = useState(13);
   const [hovered, setHovered] = useState<string | null>(null);
   const [touchHint, setTouchHint] = useState(false);
@@ -144,10 +159,14 @@ export function NetworkMap({
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const dragMoved = useRef(false);
   const centerRequest = useRef<string | null>(initialSelected);
+  /** Entity the URL centred the view on, until the reader or a fit moves the view. */
+  const centeredOn = useRef<string | null>(null);
+  const centerOnRef = useRef<(id: string) => void>(() => {});
   const simAlpha = useRef(1);
   const applyFromUrlRef = useRef<() => void>(() => {});
   const recomputeLabelsRef = useRef<() => void>(() => {});
   const fitGraphRef = useRef<(animate?: boolean) => void>(() => {});
+  const updateZoomFloorRef = useRef<() => void>(() => {});
   const hintTimer = useRef<number | null>(null);
   const userMoved = useRef(false);
   const zoomKRef = useRef(1);
@@ -277,6 +296,7 @@ export function NetworkMap({
           }
         })
         .on("end", () => {
+          updateZoomFloorRef.current();
           recomputeLabelsRef.current();
         });
       zoomRef.current = behavior;
@@ -292,13 +312,17 @@ export function NetworkMap({
       modelRef.current = model;
       simulation.on("tick", paint);
       simulation.on("end", () => {
+        updateZoomFloorRef.current();
         recomputeLabelsRef.current();
         if (centerRequest.current || userMoved.current) return;
-        fitGraphRef.current();
+        // The layout can still drift after a deep link was centred. Follow it, do not zoom out.
+        if (centeredOn.current) centerOnRef.current(centeredOn.current);
+        else fitGraphRef.current();
       });
       bindDrag();
       bindZoom();
       paint();
+      updateZoomFloorRef.current();
       if (!centerRequest.current) fitGraphRef.current(false);
       recomputeLabelsRef.current();
     }
@@ -317,6 +341,7 @@ export function NetworkMap({
       width = nextWidth;
       height = nextHeight;
       recenterSimulation(simulation, nextWidth, nextHeight);
+      updateZoomFloorRef.current();
       recomputeLabelsRef.current();
     });
     observer.observe(svg);
@@ -411,8 +436,7 @@ export function NetworkMap({
       const placed = node != null && Number.isFinite(node.x) && Number.isFinite(node.y);
       if (id && svg && behavior && placed && (simAlpha.current < 0.05 || frames > 150)) {
         centerRequest.current = null;
-        const next = zoomIdentity.translate(svg.clientWidth / 2 - node.x!, svg.clientHeight / 2 - node.y!);
-        select(svg).interrupt().transition().duration(zoomDuration()).call(behavior.transform, next);
+        centerOnRef.current(id);
         return;
       }
       if (id && frames < 180) handle = window.requestAnimationFrame(step);
@@ -479,6 +503,8 @@ export function NetworkMap({
     }
     setSelected(id);
     syncUrl({ entity: id, themes: pickedThemes });
+    if (id !== centeredOn.current) centeredOn.current = null;
+    if (id != null) revealNode(id);
   }
   chooseRef.current = choose;
   selectedRef.current = selected;
@@ -497,6 +523,70 @@ export function NetworkMap({
     syncUrl({ entity: kept, themes: ordered });
   }
 
+  function centerOn(id: string) {
+    const svg = svgRef.current;
+    const behavior = zoomRef.current;
+    const node = modelRef.current?.byId.get(id);
+    if (!svg || !behavior || node?.x == null || node.y == null) return;
+    const box = freeBox(svg);
+    const next = zoomIdentity.translate((box.left + box.right) / 2 - node.x, (box.top + box.bottom) / 2 - node.y);
+    centeredOn.current = id;
+    select(svg).interrupt().transition().duration(zoomDuration()).call(behavior.transform, next);
+  }
+
+  centerOnRef.current = centerOn;
+
+  /** Desktop only: pans, at the same zoom, when the node or its label is cropped or covered. */
+  function revealNode(id: string) {
+    const svg = svgRef.current;
+    const behavior = zoomRef.current;
+    const force = modelRef.current?.byId.get(id);
+    const name = graph.nodes.find((node) => node.id === id)?.name;
+    if (!svg || !behavior || name == null || force?.x == null || force.y == null) return;
+    if (centerRequest.current || window.matchMedia("(max-width: 1023px)").matches) return;
+    const { x, y } = force;
+    const view = zoomTransform(svg);
+    const radius = nodeRadius(force.degree);
+    const label = labelBox(
+      { id, x, y, radius, name, degree: force.degree, priority: true, selected: true },
+      labelScreenSize(svg.clientWidth),
+      view.k,
+    );
+    // The dashed ring of the selected node is drawn 8 units outside its radius.
+    const ring = radius + 8;
+    const target = {
+      left: view.applyX(Math.min(x - ring, label.x)) - PAN_MARGIN,
+      right: view.applyX(Math.max(x + ring, label.x + label.w)) + PAN_MARGIN,
+      top: view.applyY(y - ring) - PAN_MARGIN,
+      bottom: view.applyY(Math.max(y + ring, label.y + label.h)) + PAN_MARGIN,
+    };
+    const { dx, dy } = panIntoView(target, freeBox(svg));
+    if (dx === 0 && dy === 0) return;
+    // The reader chose this view: a late layout settle must not refit over it.
+    userMoved.current = true;
+    select(svg)
+      .interrupt()
+      .transition()
+      .duration(zoomDuration())
+      .call(behavior.translateBy, dx / view.k, dy / view.k);
+  }
+
+  // Measured on the whole graph, so a filter does not move the floor. It never passes the
+  // current zoom: otherwise the next wheel step would jump in.
+  function updateZoomFloor() {
+    const svg = svgRef.current;
+    const behavior = zoomRef.current;
+    const model = modelRef.current;
+    if (!svg || !behavior || !model) return;
+    const view = fitView([...model.byId.values()], svg.clientWidth, svg.clientHeight);
+    if (!view) return;
+    const floor = Math.min(zoomFloor(view.k), zoomTransform(svg).k);
+    behavior.scaleExtent([floor, ZOOM_MAX]);
+    setMinK(floor);
+  }
+
+  updateZoomFloorRef.current = updateZoomFloor;
+
   function fitGraph(animate = true) {
     const svg = svgRef.current;
     const behavior = zoomRef.current;
@@ -504,6 +594,7 @@ export function NetworkMap({
     if (!svg || !behavior || !model) return;
     const view = fitView([...model.byId.values()], svg.clientWidth, svg.clientHeight, 36, shownRef.current);
     if (!view) return;
+    centeredOn.current = null;
     const next = zoomIdentity
       .translate(svg.clientWidth / 2, svg.clientHeight / 2)
       .scale(view.k)
@@ -549,10 +640,8 @@ export function NetworkMap({
 
   function isPriority(id: string): boolean {
     if (labelMode === "all") return true;
-    if (id === selected || neighbors.has(id) || id === hovered) return true;
-    if (needle !== "" && matched.has(id)) return true;
-    const narrowed = active.length < kinds.length || pickedThemes.length > 0;
-    return narrowed && shown.size > 0 && shown.size <= 40 && shown.has(id);
+    if (id === selected || id === hovered) return true;
+    return needle !== "" && matched.has(id);
   }
 
   recomputeLabelsRef.current = () => {
@@ -576,6 +665,8 @@ export function NetworkMap({
         name: node.name,
         degree: degrees.get(node.id) ?? 0,
         priority: isPriority(node.id),
+        neighbor: neighbors.has(node.id),
+        selected: node.id === selected,
       });
     }
     const next = placeLabels(candidates, px, scale);
@@ -587,6 +678,7 @@ export function NetworkMap({
   useEffect(() => {
     recomputeLabelsRef.current();
   }, [labelMode, selected, hovered, query, pickedThemes, active, shown, graph, degrees]);
+  const atZoomFloor = zoomK <= minK * 1.001;
   const typesOff = kinds.reduce((count, item) => count + (activeSet.has(item.kind) ? 0 : 1), 0);
   const filterCount = typesOff + pickedThemes.length;
   const noTypes = graph.nodes.length > 0 && active.length === 0;
@@ -978,7 +1070,7 @@ export function NetworkMap({
                 <button type="button" aria-label={copy.zoomIn} className="size-11 min-h-11 min-w-11 border-b border-border text-lg" onClick={() => scaleMap(1.4)}>
                   +
                 </button>
-                <button type="button" aria-label={copy.zoomOut} className="size-11 min-h-11 min-w-11 border-b border-border text-lg" onClick={() => scaleMap(1 / 1.4)}>
+                <button type="button" aria-label={copy.zoomOut} aria-disabled={atZoomFloor} className="size-11 min-h-11 min-w-11 border-b border-border text-lg aria-disabled:cursor-default aria-disabled:text-muted-foreground/50" onClick={() => { if (!atZoomFloor) scaleMap(1 / 1.4); }}>
                   −
                 </button>
                 <button type="button" aria-label={copy.fit} className="size-11 min-h-11 min-w-11 text-xs" onClick={fitMap}>

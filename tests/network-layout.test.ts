@@ -3,14 +3,18 @@ import test from "node:test";
 import {
   createMapSimulation,
   fitView,
+  labelBox,
   labelScreenSize,
   labelTextStyle,
   nodeRadius,
+  panIntoView,
   parseLabelsParam,
   placeLabels,
   prepareNodes,
   sameIdSet,
   settleSimulation,
+  unobstructedBox,
+  zoomFloor,
   ZOOM_MIN,
   type LabelCandidate,
 } from "../lib/network-layout";
@@ -169,4 +173,119 @@ test("test_moved_node_changes_label_placement", () => {
     1,
   );
   assert.equal(moved.has("other"), true);
+});
+
+test("the zoom floor sits just past the full fit and never above it", () => {
+  assert.equal(zoomFloor(1), 0.85);
+  assert.ok(Math.abs(zoomFloor(0.5) - 0.425) < 1e-9);
+  for (const fitK of [ZOOM_MIN, 0.16, 0.2, 0.4, 0.9, 1]) {
+    assert.ok(zoomFloor(fitK) <= fitK, String(fitK));
+    assert.ok(zoomFloor(fitK) >= ZOOM_MIN, String(fitK));
+  }
+});
+
+test("the zoom floor does not clamp the fit on a narrow viewport", () => {
+  for (const size of [600, 1576, 2000, 9000]) {
+    const view = fitView(
+      [
+        { x: 0, y: 0, degree: 1 },
+        { x: size, y: size, degree: 1 },
+      ],
+      358,
+      520,
+    );
+    assert.ok(view);
+    assert.ok(zoomFloor(view.k) <= view.k, String(size));
+  }
+});
+
+// A selected hub with 60 neighbours around it, plus one busier node that is not linked to it.
+function hubLabels(): LabelCandidate[] {
+  const around = Array.from({ length: 60 }, (_, index): LabelCandidate => {
+    const angle = (index / 60) * Math.PI * 2;
+    const distance = 70 + (index % 4) * 30;
+    return {
+      id: `n${index}`,
+      x: Math.cos(angle) * distance,
+      y: Math.sin(angle) * distance,
+      radius: 8,
+      name: `Neighbour ${index}`,
+      degree: 1 + (index % 7),
+      priority: false,
+      neighbor: true,
+    };
+  });
+  return [
+    { ...candidate("hub", 0, 60, true, "Selected hub"), neighbor: true, selected: true },
+    ...around,
+  ];
+}
+
+function overlaps(left: LabelCandidate, right: LabelCandidate, zoom: number): boolean {
+  const a = labelBox(left, 13, zoom);
+  const b = labelBox(right, 13, zoom);
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+test("neighbour labels of a selected hub overlap neither each other nor the hub", () => {
+  const nodes = hubLabels();
+  const counts = [0.5, 1, 3].map((zoom) => {
+    const placed = placeLabels(nodes, 13, zoom);
+    assert.equal(placed.has("hub"), true);
+    const drawn = nodes.filter((node) => placed.has(node.id));
+    for (const [index, left] of drawn.entries()) {
+      for (const right of drawn.slice(index + 1)) {
+        assert.equal(overlaps(left, right, zoom), false, `${left.id} ${right.id} at ${zoom}`);
+      }
+    }
+    return placed.size;
+  });
+  assert.ok(counts[0]! < counts[1]! && counts[1]! < counts[2]!, counts.join(" "));
+  assert.ok(counts[1]! < nodes.length);
+});
+
+test("neighbours rank by degree and ahead of a busier node that is not linked", () => {
+  const near = (id: string, degree: number): LabelCandidate => ({ ...candidate(id, 0, degree), neighbor: true });
+  const placed = placeLabels([candidate("stranger", 2, 50), near("small", 1), near("big", 9)], 13, 1);
+  assert.deepEqual([...placed], ["big"]);
+});
+
+test("the selected and the hovered label are drawn even inside a crowd", () => {
+  const nodes = hubLabels().map((node) => (node.id === "n1" ? { ...node, x: 2, y: 2, priority: true } : node));
+  const placed = placeLabels(nodes, 13, 0.5);
+  assert.equal(placed.has("hub"), true);
+  assert.equal(placed.has("n1"), true);
+});
+
+test("the selected label reserves the larger box it is drawn with", () => {
+  const plain = labelBox(candidate("a", 0, 1, true, "European authority"), 13, 1);
+  const picked = labelBox({ ...candidate("a", 0, 1, true, "European authority"), selected: true }, 13, 1);
+  assert.ok(picked.w > plain.w);
+  assert.ok(picked.h > plain.h);
+});
+
+const canvas = { left: 100, top: 50, right: 1100, bottom: 750 };
+
+test("only a panel over the right side of the canvas narrows the free box", () => {
+  const full = { left: 0, top: 0, right: 1000, bottom: 700 };
+  assert.deepEqual(unobstructedBox(canvas, null), full);
+  assert.deepEqual(unobstructedBox(canvas, { left: 716, top: 50, right: 1100, bottom: 750 }), { ...full, right: 616 });
+  // Beside the canvas, as in the desktop grid.
+  assert.deepEqual(unobstructedBox(canvas, { left: 1112, top: 50, right: 1496, bottom: 750 }), full);
+  // Stacked below it, and a full-width bottom sheet over it.
+  assert.deepEqual(unobstructedBox(canvas, { left: 100, top: 762, right: 1100, bottom: 1200 }), full);
+  assert.deepEqual(unobstructedBox(canvas, { left: 100, top: 500, right: 1100, bottom: 750 }), full);
+});
+
+test("a node is panned into view only when it is cropped or behind the panel", () => {
+  const around = (x: number, y: number) => ({ left: x - 40, top: y - 20, right: x + 40, bottom: y + 30 });
+  const open = unobstructedBox(canvas, { left: 716, top: 50, right: 1100, bottom: 750 });
+  assert.deepEqual(panIntoView(around(300, 300), open), { dx: 0, dy: 0 });
+  assert.deepEqual(panIntoView(around(800, 300), open), { dx: 616 - 840, dy: 0 });
+  assert.deepEqual(panIntoView(around(800, 300), unobstructedBox(canvas, null)), { dx: 0, dy: 0 });
+  assert.deepEqual(panIntoView(around(10, 300), open), { dx: 30, dy: 0 });
+  assert.deepEqual(panIntoView(around(300, 5), open), { dx: 0, dy: 15 });
+  assert.deepEqual(panIntoView(around(300, 690), open), { dx: 0, dy: -20 });
+  // A label wider than the free box is centred in it.
+  assert.deepEqual(panIntoView({ left: 0, top: 100, right: 800, bottom: 150 }, open), { dx: 308 - 400, dy: 0 });
 });
