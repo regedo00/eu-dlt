@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PublicSubmissionDialog } from "@/components/public-submission-dialog";
 import { messages } from "@/lib/messages";
 import { ABOUT_DESCRIPTION, ABOUT_TITLE, publicPageMetadata } from "@/lib/seo";
 
@@ -42,6 +43,7 @@ function TextRows({
 
 export default function AboutPage() {
   const copy = messages().about;
+  const submissions = messages().submissions;
   return (
     <div className="flex w-full min-w-0 flex-col">
       <div className="px-4 py-8 lg:px-8">
@@ -63,6 +65,15 @@ export default function AboutPage() {
         <h2 className="font-display text-[clamp(32px,3.4vw,48px)] leading-none">{copy.contributingTitle}</h2>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--ink-soft)]">{copy.contributingBody}</p>
         <TextRows items={copy.contributingItems} />
+        <div className="mt-6 flex max-w-3xl flex-wrap items-center gap-x-6 gap-y-3">
+          <p className="text-sm leading-6 text-[var(--ink-soft)]">{submissions.suggestAbout}</p>
+          <PublicSubmissionDialog
+            mode={{ kind: "source_suggestion" }}
+            className="touch-h inline-flex min-h-10 items-center rounded-full border-[1.5px] border-[var(--ink)] px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {submissions.suggest}
+          </PublicSubmissionDialog>
+        </div>
       </section>
     </div>
   );

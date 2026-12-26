@@ -17,7 +17,7 @@ export const ABOUT_DESCRIPTION = copy.seo.aboutDescription;
 export const MCP_TITLE = copy.seo.mcpTitle;
 export const MCP_DESCRIPTION = copy.seo.mcpDescription;
 
-const PRIVATE_PATHS = ["/drafts", "/confirmed", "/admins", "/login", "/api"] as const;
+const PRIVATE_PATHS = ["/drafts", "/confirmed", "/submissions", "/admins", "/login", "/api"] as const;
 
 type Env = Record<string, string | undefined>;
 

@@ -39,7 +39,10 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
   const needsLogin =
-    path.startsWith("/drafts") || path.startsWith("/admins") || path.startsWith("/confirmed");
+    path.startsWith("/drafts") ||
+    path.startsWith("/admins") ||
+    path.startsWith("/confirmed") ||
+    path.startsWith("/submissions");
   if (needsLogin && !data?.claims) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";

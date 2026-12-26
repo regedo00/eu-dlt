@@ -87,6 +87,42 @@ No draft, rejected, `needs_review`, `fixture-` key, or unapproved source reaches
 - A migration that replaces a view restores the grants and the `COMMENT ON VIEW`.
 - `supabase/tests/public_map.sql`, `supabase/tests/security_hardening.sql`, and `supabase/tests/ws5_public_views.sql` still pass.
 
+## Public submissions
+
+Readers can suggest a source or flag a published claim. This is the only public write. `anon` still has no privilege on any base table.
+
+```
+browser  →  POST /api/submissions            checks the origin and the hidden field, validates, hashes the IP
+              └─ public.map_claims            publishable key: is the flagged claim published?
+              └─ public.submit_public_submission(...)   secret key: counts and inserts
+                   ├─ public.public_submissions
+                   └─ public.purge_handled_submissions()   about 1% of stored submissions
+admin    →  /submissions                      the admin's own session, under row level security
+```
+
+**Why a server route.** A grant to `anon`, or a definer function `anon` can execute, would let anyone with the publishable key skip the validation and make up IP hashes. Only `service_role` can execute `submit_public_submission` or insert a row, so every write passes the route (`lib/public-submission.ts`). The function is a security-invoker function.
+
+**Rate limit.** 5 submissions an hour and 20 in 24 hours for each IP. The function takes a lock for the IP hash, counts, and inserts in one transaction, so parallel requests cannot all pass. Over the limit the route answers `429` with `Retry-After`. An IPv6 address counts as its /64. The IP is the first `X-Forwarded-For` hop, then `X-Real-IP`. That is safe on Vercel, which overwrites those headers. Behind another proxy, check this first.
+
+**Cap for all readers.** 200 submissions in 24 hours for all IPs together, under a second lock, so a bot that changes its IP cannot flood the table. The answer is the same `429` with `Retry-After`. The cost: while a bot holds the cap, real readers are refused too.
+
+**Same origin.** A request whose `Origin` host is not the `Host` or `X-Forwarded-Host` gets `403`. A request without `Origin` passes, so this stops posts from other websites and not scripts.
+
+**Retention.** A row that was reviewed or dismissed more than 90 days ago is deleted, IP hash included. Pending rows are never deleted. The cleanup runs on about 1% of stored submissions, so a row can stay a little longer. `service_role` has no DELETE, so it goes through `purge_handled_submissions()`, a definer function with a fixed rule and no arguments.
+
+**The IP hash.** Only a salted SHA-256 is stored, and no IP is logged. The salt is `SUBMISSION_RATE_LIMIT_SALT`, else `MCP_RATE_LIMIT_SALT`, else a value derived from `SUPABASE_SECRET_KEY`. There is no default in the code: this repository is public, and with a known salt every IPv4 address can be tried. Changing the salt or the key restarts the counts. `authenticated` has no grant on `ip_hash`.
+
+**The hidden field.** A person does not see the `website` field. When it is filled in, the route answers `200` and stores nothing.
+
+**What the route answers.** `201` stored, `400` not valid, `403` another origin, `413` too large, `415` not JSON, `429` over the limit, `503` when the secret key is missing or the database call failed. Always `Cache-Control: no-store`. A draft claim and an unknown id get the same `400`.
+
+**What must stay true if it changes.**
+
+- `anon` and `PUBLIC` get nothing on `public_submissions`, `submit_public_submission` or `purge_handled_submissions`. `authenticated` gets SELECT on every column but `ip_hash`, and UPDATE on `status`, `reviewed_at` and `reviewed_by` only, on pending rows only.
+- The text and links are untrusted. The admin page shows them as text, links only `https://` URLs, and the server does not fetch them. A submission never becomes a claim on its own.
+- `claim_id` is required by an insert trigger and not by a table check. A check would also run on `ON DELETE SET NULL` and block the delete of a flagged claim.
+- `supabase/tests/public_submissions.sql` and `supabase/tests/audit_low_grant_hardening.sql` still pass.
+
 ## Trigger functions are not callable
 
 `public.guard_source_url_not_language()` backs the `sources_language_url_guard` trigger. Postgres does not check EXECUTE when a trigger fires, so `public`, `anon` and `authenticated` have no EXECUTE on it; the trigger still runs for every insert or URL update on `sources`. Keep new trigger functions the same way: revoke EXECUTE from `public`, `anon` and `authenticated`.

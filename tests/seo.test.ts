@@ -55,7 +55,7 @@ test("robots stay closed off production and open the public site in production",
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/drafts", "/confirmed", "/admins", "/login", "/api"],
+      disallow: ["/drafts", "/confirmed", "/submissions", "/admins", "/login", "/api"],
     },
     sitemap: "https://www.eu-dlt.com/sitemap.xml",
   });
