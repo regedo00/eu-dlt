@@ -75,6 +75,10 @@ create index public_submissions_status_created_at_idx
 create index public_submissions_ip_hash_created_at_idx
   on public.public_submissions (ip_hash, created_at desc);
 
+-- For the cap across all readers.
+create index public_submissions_created_at_idx
+  on public.public_submissions (created_at desc);
+
 create index public_submissions_claim_id_idx
   on public.public_submissions (claim_id)
   where claim_id is not null;
@@ -122,17 +126,38 @@ create policy public_submissions_admin_select on public.public_submissions
   for select to authenticated
   using (console.is_console_admin());
 
+-- Pending rows only, so a handled row cannot be changed again.
 create policy public_submissions_admin_update on public.public_submissions
   for update to authenticated
-  using (console.is_console_admin())
+  using (console.is_console_admin() and status = 'pending')
   with check (
     console.is_console_admin()
     and status in ('reviewed', 'dismissed')
     and reviewed_by = auth.uid()
   );
 
--- The count and the insert share one transaction and one lock per ip_hash.
--- Two requests sent at the same moment cannot both read a count under the cap.
+-- service_role has no DELETE on the table. This is the one delete it can run:
+-- fixed rule, no arguments, and never a pending row.
+create function public.purge_handled_submissions()
+returns void
+language sql
+security definer
+set search_path = pg_catalog, public
+as $$
+  delete from public.public_submissions
+  where status in ('reviewed', 'dismissed')
+    and reviewed_at < now() - interval '90 days';
+$$;
+
+comment on function public.purge_handled_submissions() is
+  'Deletes submissions that were reviewed or dismissed more than 90 days ago. Never deletes a pending row. security definer because service_role has no DELETE. Only service_role can execute it.';
+
+revoke all on function public.purge_handled_submissions() from public, anon, authenticated;
+grant execute on function public.purge_handled_submissions() to service_role;
+
+-- The counts and the insert share one transaction. One lock per ip_hash, then
+-- one lock for all readers, always in that order. Requests sent at the same
+-- moment cannot all read a count under a cap.
 create function public.submit_public_submission(
   p_kind text,
   p_source_url text,
@@ -150,9 +175,11 @@ as $$
 declare
   c_hour_limit constant integer := 5;
   c_day_limit constant integer := 20;
+  c_global_day_limit constant integer := 200;
   v_now timestamptz;
   v_hour_slot timestamptz;
   v_day_slot timestamptz;
+  v_global_slot timestamptz;
   v_free_at timestamptz;
 begin
   perform pg_advisory_xact_lock(hashtextextended('public_submissions:' || p_ip_hash, 0));
@@ -177,17 +204,45 @@ begin
     return;
   end if;
 
+  -- A bot that changes its IP passes the caps above, so all readers together
+  -- have one too. The clock is read again because the lock may have waited.
+  perform pg_advisory_xact_lock(hashtextextended('public_submissions', 0));
+  v_now := clock_timestamp();
+
+  select s.created_at into v_global_slot
+  from public.public_submissions s
+  where s.created_at > v_now - interval '24 hours'
+  order by s.created_at desc
+  offset c_global_day_limit - 1 limit 1;
+
+  if v_global_slot is not null then
+    return query select false,
+      greatest(1, ceil(extract(epoch from v_global_slot + interval '24 hours' - v_now))::integer);
+    return;
+  end if;
+
   insert into public.public_submissions
     (kind, source_url, claim_id, entity_hint, note, page_path, ip_hash, created_at)
   values
     (p_kind, p_source_url, p_claim_id, p_entity_hint, p_note, p_page_path, p_ip_hash, v_now);
+
+  -- About 1% of stored submissions also clear old handled rows. A failure
+  -- here must not lose the submission.
+  if random() < 0.01 then
+    begin
+      perform public.purge_handled_submissions();
+    exception
+      when others then
+        null;
+    end;
+  end if;
 
   return query select true, 0;
 end;
 $$;
 
 comment on function public.submit_public_submission(text, text, uuid, text, text, text, text) is
-  'Stores one submission unless this ip_hash already has 5 in the last hour or 20 in the last 24 hours. retry_after is the seconds until one more fits. Only service_role can execute it.';
+  'Stores one submission unless this ip_hash already has 5 in the last hour or 20 in the last 24 hours, or all readers together have 200 in the last 24 hours. retry_after is the seconds until one more fits. Only service_role can execute it.';
 
 revoke all on function public.submit_public_submission(text, text, uuid, text, text, text, text)
   from public, anon, authenticated;

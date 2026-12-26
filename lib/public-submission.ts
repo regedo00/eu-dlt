@@ -59,6 +59,31 @@ function ipBucket(ip: string): string {
   return `${groups.slice(0, 4).join(":")}::/64`;
 }
 
+/**
+ * A browser sends Origin with every POST, so a form on another site is
+ * refused. A client without the header (not a browser) passes: this check is
+ * against cross-site posts and does not prove who sent the request.
+ */
+export function sameOrigin(headers: HeaderReader): boolean {
+  const origin = headers.get("origin");
+  if (origin === null) return true;
+  let from: URL;
+  try {
+    from = new URL(origin);
+  } catch {
+    return false; // "null", from a sandboxed frame or a file.
+  }
+  return [headers.get("host"), headers.get("x-forwarded-host")?.split(",")[0]].some((host) => {
+    if (!host?.trim()) return false;
+    try {
+      // The same scheme on both sides drops a default port from both.
+      return new URL(`${from.protocol}//${host.trim()}`).host === from.host;
+    } catch {
+      return false;
+    }
+  });
+}
+
 export function hashIp(ip: string, salt: string): string {
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex");
 }
@@ -84,6 +109,7 @@ const INVALID = "The submission is not valid.";
 const UNAVAILABLE = "Submissions are not available right now.";
 
 export async function handleSubmission(request: Request, openStore: () => SubmissionStore | null): Promise<Response> {
+  if (!sameOrigin(request.headers)) return refuse(403, "request_invalid", "Send this from the site itself.");
   const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (type !== "application/json") return refuse(415, "request_invalid", "Send JSON.");
   if (Number(request.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) {

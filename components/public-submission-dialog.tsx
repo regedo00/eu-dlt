@@ -91,6 +91,8 @@ function SubmissionForm({ mode }: { mode: Mode }) {
   const id = useId();
   const formRef = useRef<HTMLFormElement | null>(null);
   const doneRef = useRef<HTMLParagraphElement | null>(null);
+  // State changes only on the next render. A second click can come before it.
+  const inFlight = useRef(false);
   const [phase, setPhase] = useState<"form" | "sending" | "done">("form");
   const [failure, setFailure] = useState<Failure | null>(null);
 
@@ -119,7 +121,7 @@ function SubmissionForm({ mode }: { mode: Mode }) {
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (phase === "sending") return;
+    if (inFlight.current) return;
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? "");
     const payload = {
@@ -135,6 +137,7 @@ function SubmissionForm({ mode }: { mode: Mode }) {
       fail(checked.problem.issue, checked.problem.field);
       return;
     }
+    inFlight.current = true;
     setPhase("sending");
     try {
       const response = await fetch("/api/submissions", {
@@ -150,6 +153,8 @@ function SubmissionForm({ mode }: { mode: Mode }) {
       fail(body.error ?? "failed", body.field, Number(response.headers.get("retry-after") ?? "0"));
     } catch {
       fail("failed", null);
+    } finally {
+      inFlight.current = false;
     }
   }
 
@@ -250,7 +255,8 @@ function SubmissionForm({ mode }: { mode: Mode }) {
           <DialogClose render={<Button type="button" variant="outline" className="touch-h h-10 px-4" />}>
             {copy.cancel}
           </DialogClose>
-          <Button type="submit" className="touch-h h-10 px-4" aria-disabled={phase === "sending"}>
+          {/* Focusable, so keyboard focus does not drop out of the dialog while it sends. */}
+          <Button type="submit" className="touch-h h-10 px-4" disabled={phase === "sending"} focusableWhenDisabled>
             {phase === "sending" ? copy.sending : text.submit}
           </Button>
         </div>

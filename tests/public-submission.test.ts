@@ -7,6 +7,7 @@ import {
   handleSubmission,
   hashIp,
   MAX_BODY_BYTES,
+  sameOrigin,
   submissionSalt,
   submitterIp,
   type SubmissionStore,
@@ -179,6 +180,33 @@ test("a bad request is refused before the database, with no-store", async () => 
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(store.opened(), 0);
   }
+});
+
+test("a post from another origin is 403, before the body is read", async () => {
+  for (const origin of ["https://evil.example", "https://www.eu-dlt.com.evil.example", "https://www.eu-dlt.com:8443", "null"]) {
+    const store = fakeStore();
+    const request = post(SOURCE, { origin, host: "www.eu-dlt.com" });
+    const response = await handleSubmission(request, store.open);
+    assert.equal(response.status, 403, origin);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(request.bodyUsed, false);
+    assert.equal(store.opened(), 0);
+  }
+  const own = await handleSubmission(
+    post(SOURCE, { origin: "https://www.eu-dlt.com", host: "www.eu-dlt.com" }),
+    fakeStore().open,
+  );
+  assert.equal(own.status, 201);
+});
+
+test("the origin matches Host or X-Forwarded-Host, and no Origin passes", () => {
+  const same = (headers: Record<string, string>) => sameOrigin(new Headers(headers));
+  assert.equal(same({ host: "www.eu-dlt.com" }), true);
+  assert.equal(same({ origin: "https://www.eu-dlt.com", host: "WWW.EU-DLT.COM:443" }), true);
+  assert.equal(same({ origin: "http://localhost:3000", host: "localhost:3000" }), true);
+  assert.equal(same({ origin: "https://www.eu-dlt.com", host: "10.0.0.1:3000", "x-forwarded-host": "www.eu-dlt.com" }), true);
+  assert.equal(same({ origin: "https://evil.example", host: "www.eu-dlt.com", "x-forwarded-host": "www.eu-dlt.com" }), false);
+  assert.equal(same({ origin: "https://www.eu-dlt.com" }), false);
 });
 
 test("the field with the problem is named", async () => {

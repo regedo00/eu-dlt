@@ -80,9 +80,12 @@ select pg_temp.assert_true(
     'public.submit_public_submission(text, text, uuid, text, text, text, text)', 'execute')
   and not has_function_privilege('authenticated',
     'public.submit_public_submission(text, text, uuid, text, text, text, text)', 'execute')
+  and has_function_privilege('service_role', 'public.purge_handled_submissions()', 'execute')
+  and not has_function_privilege('anon', 'public.purge_handled_submissions()', 'execute')
+  and not has_function_privilege('authenticated', 'public.purge_handled_submissions()', 'execute')
   and not has_function_privilege('anon', 'public.guard_claim_flag_has_claim()', 'execute')
   and not has_function_privilege('authenticated', 'public.guard_claim_flag_has_claim()', 'execute'),
-  'only service_role can submit, and the trigger function is not callable'
+  'only service_role can submit or purge, and the trigger function is not callable'
 );
 
 select pg_temp.assert_true(
@@ -236,6 +239,69 @@ select pg_temp.assert_true(allowed, 'rows older than 24 hours do not count')
 from public.submit_public_submission(
   'source_suggestion', 'https://www.example.org/e26', null, null, null, null, repeat('e', 64));
 
+-- Retention. Only rows handled more than 90 days ago go. An old pending row
+-- stays, and so does an old row that was handled recently.
+insert into public.public_submissions
+  (kind, status, source_url, ip_hash, created_at, reviewed_at, reviewed_by)
+select 'source_suggestion', v.status, 'https://www.example.org/' || v.label, repeat('9', 64),
+  now() - interval '200 days', now() - v.handled,
+  case when v.handled is not null then '11111111-1111-4111-8111-111111111111'::uuid end
+from (values
+  ('old-pending', 'pending', null::interval),
+  ('old-reviewed', 'reviewed', interval '91 days'),
+  ('old-dismissed', 'dismissed', interval '91 days'),
+  ('recent-reviewed', 'reviewed', interval '89 days'),
+  ('recent-dismissed', 'dismissed', interval '89 days')
+) as v (label, status, handled);
+
+-- Find a seed whose next random() is under 1%, so this submission runs the
+-- cleanup. This fails if the cleanup is refused and its error is swallowed.
+do $$
+begin
+  for n in 1..10000 loop
+    perform setseed(n / 10000.0);
+    if random() < 0.01 then
+      perform setseed(n / 10000.0);
+      return;
+    end if;
+  end loop;
+  raise exception 'no seed found';
+end;
+$$;
+
+select pg_temp.assert_true(allowed, 'the submission that runs the cleanup is stored')
+from public.submit_public_submission(
+  'source_suggestion', 'https://www.example.org/cleanup', null, null, null, null, repeat('8', 64));
+
+select pg_temp.assert_true(
+  (select array_agg(replace(source_url, 'https://www.example.org/', '') order by source_url)
+   from public.public_submissions where ip_hash = repeat('9', 64))
+  = array['old-pending', 'recent-dismissed', 'recent-reviewed'],
+  'the cleanup deletes only rows handled more than 90 days ago');
+
+-- The cap for all readers: fill up to 199 rows in the last 24 hours, each
+-- from another reader. The oldest is still the 23-hour-old row from above.
+insert into public.public_submissions (kind, source_url, ip_hash, created_at)
+select 'source_suggestion', 'https://www.example.org/g' || n, lpad(to_hex(n), 64, '0'),
+  clock_timestamp() - interval '2 hours'
+from generate_series(1, 199 - (
+  select count(*) from public.public_submissions where created_at > clock_timestamp() - interval '24 hours'
+)::integer) n;
+
+select pg_temp.assert_true(allowed, 'the 200th from all readers is stored')
+from public.submit_public_submission(
+  'source_suggestion', 'https://www.example.org/g200', null, null, null, null, repeat('6', 64));
+
+select pg_temp.assert_true(
+  not allowed and retry_after between 3500 and 3600,
+  'the 201st in 24 hours is refused for a new reader, until the oldest ages out')
+from public.submit_public_submission(
+  'source_suggestion', 'https://www.example.org/g201', null, null, null, null, repeat('7', 64));
+
+select pg_temp.assert_true(
+  (select count(*) from public.public_submissions where ip_hash = repeat('7', 64)) = 0,
+  'a submission over the cap for all readers is not stored');
+
 reset role;
 
 -- A signed-in user who is not an admin sees nothing and changes nothing.
@@ -282,6 +348,29 @@ with changed as (
   returning status
 )
 select pg_temp.assert_true((select count(*) from changed) = 1, 'an admin marks a flag reviewed');
+
+with changed as (
+  update public.public_submissions
+  set status = 'dismissed', reviewed_at = now(), reviewed_by = '11111111-1111-4111-8111-111111111111'
+  where source_url = 'https://www.example.org/1'
+  returning status
+)
+select pg_temp.assert_true((select count(*) from changed) = 1, 'an admin dismisses a suggestion');
+
+-- A handled row is outside the update policy, so the update reaches no row.
+with changed as (
+  update public.public_submissions
+  set status = case status when 'reviewed' then 'dismissed' else 'reviewed' end,
+    reviewed_at = now(), reviewed_by = '11111111-1111-4111-8111-111111111111'
+  where status in ('reviewed', 'dismissed')
+  returning id
+)
+select pg_temp.assert_true((select count(*) from changed) = 0, 'a handled row cannot be updated again');
+
+select pg_temp.assert_true(
+  (select status from public.public_submissions where kind = 'claim_flag') = 'reviewed'
+  and (select status from public.public_submissions where source_url = 'https://www.example.org/1') = 'dismissed',
+  'handled rows keep their status');
 
 reset role;
 

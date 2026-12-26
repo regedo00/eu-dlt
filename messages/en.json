@@ -620,9 +620,9 @@
       "hint_too_long": "This is too long. The limit is 200 characters.",
       "claim_invalid": "This claim cannot be flagged. Reload the page and try again.",
       "claim_unknown": "This claim is no longer published. Reload the page.",
-      "retryMinute": "You have sent several submissions. Try again in about a minute.",
-      "retryMinutes": "You have sent several submissions. Try again in about {count} minutes.",
-      "retryHours": "You have sent several submissions. Try again in about {count} hours.",
+      "retryMinute": "Too many submissions. Try again in about a minute.",
+      "retryMinutes": "Too many submissions. Try again in about {count} minutes.",
+      "retryHours": "Too many submissions. Try again in about {count} hours.",
       "unavailable": "Submissions are not available right now. Try again later.",
       "failed": "This was not sent. Check your connection and try again."
     }
