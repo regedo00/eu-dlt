@@ -16,6 +16,7 @@ test("the entity page has no loading boundary above it", () => {
     "app/(public)/map/loading.tsx",
     "app/drafts/loading.tsx",
     "app/confirmed/loading.tsx",
+    "app/submissions/loading.tsx",
     "app/admins/loading.tsx",
     "app/login/loading.tsx",
   ]) {

@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { drag, select, zoom, zoomIdentity, zoomTransform, type Simulation, type ZoomBehavior } from "d3";
+import { FlagClaim } from "@/components/public-submission-dialog";
 import { useMessages } from "@/components/messages-provider";
 import { fill } from "@/lib/messages";
 import { Button } from "@/components/ui/button";
@@ -393,6 +394,8 @@ export function NetworkMap({
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      // An open dialog takes Escape. The selection behind it stays.
+      if (event.key === "Escape" && document.querySelector('[data-slot="dialog-content"]')) return;
       if (event.key === "Escape" && document.fullscreenElement === frameRef.current) {
         void document.exitFullscreen();
         return;
@@ -1420,10 +1423,9 @@ function LinkMeta({
   link,
   sources,
 }: {
-  link: { relation: string; sources: NetworkSource[] };
+  link: { id: string; body: string; relation: string; sources: NetworkSource[] };
   sources: NetworkSource[];
 }) {
-  if (link.relation === "" && link.sources.length === 0) return null;
   return (
     <p className="mt-1.5 text-xs leading-5 break-words text-muted-foreground">
       {link.relation !== "" ? <span className="text-[var(--ink-soft)]">{link.relation}</span> : null}
@@ -1434,6 +1436,8 @@ function LinkMeta({
           <SourceChip source={source} label={sourceChipText(source, sources)} />
         </span>
       ))}
+      {link.relation !== "" || link.sources.length > 0 ? <span aria-hidden> · </span> : null}
+      <FlagClaim claimId={link.id} claimText={link.body || link.relation} />
     </p>
   );
 }

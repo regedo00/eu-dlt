@@ -1,3 +1,4 @@
+import { PublicSubmissionDialog } from "@/components/public-submission-dialog";
 import { messages } from "@/lib/messages";
 import { REPO_URL } from "@/lib/site";
 
@@ -22,6 +23,12 @@ export function SiteFooter() {
         <a href="/about" className="underline-offset-4 hover:underline">
           {copy.nav.about}
         </a>
+        <PublicSubmissionDialog
+          mode={{ kind: "source_suggestion" }}
+          className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {copy.submissions.suggest}
+        </PublicSubmissionDialog>
         <a
           href={REPO_URL}
           className="underline-offset-4 hover:underline"

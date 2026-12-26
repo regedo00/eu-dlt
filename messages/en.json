@@ -581,6 +581,52 @@
       }
     ]
   },
+  "submissions": {
+    "suggest": "Suggest a source",
+    "suggestAbout": "Do you know an official source that is missing here? Send its link. No account is needed.",
+    "flag": "Flag",
+    "flagLabel": "Flag this claim: {claim}",
+    "urlPlaceholder": "https://",
+    "honeypotLabel": "Leave this field empty",
+    "privacy": "Do not include personal data. We keep a one-way code made from your IP address, not the address itself, to limit repeated submissions.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "sending": "Sending…",
+    "doneTitle": "Thank you",
+    "source": {
+      "title": "Suggest a source",
+      "intro": "Send a link to an official document or page about DLT finance in Europe.",
+      "urlLabel": "Link to the source",
+      "hintLabel": "Entity or topic (optional)",
+      "noteLabel": "Note (optional)",
+      "submit": "Send source",
+      "done": "Your suggestion was received. It appears on the site only if it leads to a published claim."
+    },
+    "claim": {
+      "title": "Flag a claim",
+      "intro": "Tell us what is wrong or out of date.",
+      "claimLabel": "Claim",
+      "urlLabel": "Link to a better source (optional)",
+      "noteLabel": "What is wrong?",
+      "submit": "Send flag",
+      "done": "Your flag was received. The claim stays as it is until it has been looked at."
+    },
+    "errors": {
+      "url_required": "Add the link to the source.",
+      "url_invalid": "Use a full public link that starts with https://.",
+      "url_too_long": "The link is too long.",
+      "note_required": "Say what is wrong with the claim.",
+      "note_too_long": "The note is too long. The limit is 1,000 characters.",
+      "hint_too_long": "This is too long. The limit is 200 characters.",
+      "claim_invalid": "This claim cannot be flagged. Reload the page and try again.",
+      "claim_unknown": "This claim is no longer published. Reload the page.",
+      "retryMinute": "You have sent several submissions. Try again in about a minute.",
+      "retryMinutes": "You have sent several submissions. Try again in about {count} minutes.",
+      "retryHours": "You have sent several submissions. Try again in about {count} hours.",
+      "unavailable": "Submissions are not available right now. Try again later.",
+      "failed": "This was not sent. Check your connection and try again."
+    }
+  },
   "notFound": {
     "title": "Page not found · DLT in Europe",
     "heading": "Page not found",

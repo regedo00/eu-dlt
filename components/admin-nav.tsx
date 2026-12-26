@@ -39,6 +39,9 @@ export function AdminNav({ role }: { role: ConsoleRole }) {
       <NavLink href="/confirmed" current={navCurrent(pathname, "/confirmed")}>
         Confirmed
       </NavLink>
+      <NavLink href="/submissions" current={navCurrent(pathname, "/submissions")}>
+        Submissions
+      </NavLink>
       {role === "super_admin" ? (
         <NavLink href="/admins" current={navCurrent(pathname, "/admins")}>
           Admins

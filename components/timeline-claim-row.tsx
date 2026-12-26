@@ -1,3 +1,4 @@
+import { FlagClaim } from "@/components/public-submission-dialog";
 import { ThemeChip } from "@/components/theme-chip";
 import { TimelineRowToggle } from "@/components/timeline-row-toggle";
 import { fill, messages } from "@/lib/messages";
@@ -81,6 +82,7 @@ export function TimelineClaimRow({ row }: { row: TimelineRow }) {
                 {fill(copy.openEntity, { name: row.from.name })}
               </a>
             ) : null}
+            <FlagClaim claimId={row.claimId} claimText={[row.headline, row.body].filter((part) => part !== "").join(" ")} />
           </p>
           {source ? <p className="font-mono text-xs lg:hidden">{source.shortId || source.title}</p> : null}
         </>

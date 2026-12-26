@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FlagClaim } from "@/components/public-submission-dialog";
 import { useMessages } from "@/components/messages-provider";
 import { fill } from "@/lib/messages";
 
@@ -231,30 +232,29 @@ function LinkRow({ item }: { item: EntityLinkItem }) {
           ) : null}
         </p>
         {showBody ? <p className="mt-1 leading-6 break-words">{item.body}</p> : null}
-        {item.sources.length > 0 ? (
-          <p className="mt-2 flex flex-wrap gap-1">
-            {item.sources.map((source) =>
-              source.href ? (
-                <a
-                  key={source.id}
-                  href={source.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex max-w-full min-w-0 items-center truncate rounded border border-[var(--ink)] px-1.5 font-mono text-[11px] hover:underline"
-                >
-                  {source.label}
-                </a>
-              ) : (
-                <span
-                  key={source.id}
-                  className="inline-flex max-w-full min-w-0 items-center truncate rounded border border-[var(--ink)] px-1.5 font-mono text-[11px]"
-                >
-                  {source.label}
-                </span>
-              ),
-            )}
-          </p>
-        ) : null}
+        <p className="mt-2 flex flex-wrap items-center gap-1">
+          {item.sources.map((source) =>
+            source.href ? (
+              <a
+                key={source.id}
+                href={source.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full min-w-0 items-center truncate rounded border border-[var(--ink)] px-1.5 font-mono text-[11px] hover:underline"
+              >
+                {source.label}
+              </a>
+            ) : (
+              <span
+                key={source.id}
+                className="inline-flex max-w-full min-w-0 items-center truncate rounded border border-[var(--ink)] px-1.5 font-mono text-[11px]"
+              >
+                {source.label}
+              </span>
+            ),
+          )}
+          <FlagClaim claimId={item.id} claimText={item.body.trim() || item.relation} className="ml-1" />
+        </p>
       </div>
     </li>
   );
