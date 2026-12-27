@@ -55,6 +55,10 @@ EXACT_PUBLICATION_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 AI_CLAIM_BODY_LIMIT = 180
 AI_INPUT_MAX_CHARS = 14_000
 PARALLEL_ERROR_DETAIL_LIMIT = 300
+RESEND_ERROR_DETAIL_LIMIT = 300
+# Cloudflare in front of Resend blocks Python's default Python-urllib User-Agent.
+DIGEST_USER_AGENT = "eu-dlt-weekly-digest/1.0"
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 
 HttpExchange = Callable[[urllib.request.Request, float], "HttpResponse"]
 
@@ -177,7 +181,8 @@ def _redact(text: str) -> str:
     database_url = os.environ.get("INGEST_DATABASE_URL") or ""
     if database_url:
         text = text.replace(database_url, "[redacted]")
-    return re.sub(r"://[^/\s]+@", "://[redacted]@", text)
+    text = re.sub(r"://[^/\s]+@", "://[redacted]@", text)
+    return EMAIL_RE.sub("[redacted-email]", text)
 
 
 def _require_env(name: str) -> str:
@@ -1032,6 +1037,8 @@ def _send_parallel(
     if key in url:
         raise DigestError("refusing to send the API key in the URL")
     request = urllib.request.Request(url, data=data, method=method)
+    request.add_header("User-Agent", DIGEST_USER_AGENT)
+    request.add_header("Accept", "application/json")
     request.add_header("content-type", "application/json")
     request.add_header("x-api-key", key)
     return exchange(request, timeout)
@@ -1325,6 +1332,40 @@ def build_resend_payload(
     }
 
 
+def _resend_error_text(response: HttpResponse, *, api_key: str = "") -> str:
+    """Status + redacted Resend/Cloudflare detail. Never includes API keys or emails."""
+    prefix = f"resend-http-{response.status}"
+    try:
+        raw = response.body.decode("utf-8", errors="replace")
+    except Exception:
+        return prefix
+    detail = ""
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        payload = None
+    if isinstance(payload, dict):
+        bits: list[str] = []
+        name = payload.get("name")
+        message = payload.get("message")
+        status_code = payload.get("statusCode")
+        if isinstance(name, str) and name.strip():
+            bits.append(name.strip())
+        if isinstance(message, str) and message.strip():
+            bits.append(message.strip())
+        if status_code is not None and str(status_code).strip():
+            bits.append(f"statusCode={status_code}")
+        detail = " | ".join(bits)
+    if not detail:
+        detail = " ".join(raw.split())
+    if not detail:
+        return prefix
+    if api_key:
+        detail = detail.replace(api_key, "[redacted]")
+    detail = _redact(detail)[:RESEND_ERROR_DETAIL_LIMIT]
+    return f"{prefix}:{detail}"
+
+
 def send_resend_email(
     payload: dict,
     *,
@@ -1338,12 +1379,15 @@ def send_resend_email(
     if key.encode("utf-8") in encoded:
         raise DigestError("refusing to send the API key in the body")
     request = urllib.request.Request(RESEND_URL, data=encoded, method="POST")
+    # Explicit UA: Cloudflare blocks Python-urllib/* with HTTP 403 / error 1010.
+    request.add_header("User-Agent", DIGEST_USER_AGENT)
+    request.add_header("Accept", "application/json")
     request.add_header("content-type", "application/json")
     request.add_header("authorization", f"Bearer {key}")
     sender = exchange or _default_exchange
     response = sender(request, 60)
     if response.status not in (200, 201):
-        raise DigestError(f"resend-http-{response.status}")
+        raise DigestError(_resend_error_text(response, api_key=key))
 
 
 def attach_ai_summary(
