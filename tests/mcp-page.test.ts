@@ -202,9 +202,17 @@ test("/mcp shares the public layout but not its loading boundary, so it works wi
   assert.equal(existsSync(join(root, "app/(public)/mcp")), false);
 });
 
-test("the Next.js app imports nothing from supabase/functions", () => {
+test("only the MCP Vercel wiring imports supabase/functions/_shared", () => {
   for (const file of [...filesUnder("app"), ...filesUnder("components"), ...filesUnder("lib")]) {
     if (!/\.(ts|tsx)$/.test(file)) continue;
-    assert.equal(/from ["'][^"']*supabase\/functions/.test(source(file)), false, file);
+    const text = source(file);
+    const importsShared = /from ["'][^"']*supabase\/functions/.test(text);
+    if (!importsShared) continue;
+    assert.equal(
+      file.startsWith("lib/mcp-server/") || file === "app/api/mcp/route.ts",
+      true,
+      file,
+    );
+    assert.match(text, /supabase\/functions\/_shared/);
   }
 });

@@ -47,12 +47,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export type ClientIpOptions = {
+  /**
+   * When true, prefer `x-vercel-forwarded-for` (Vercel sets it).
+   * Must stay false on the Supabase Edge Function: that platform does not
+   * set the header, so a caller could spoof it to rotate rate-limit identity.
+   */
+  trustVercelHeader?: boolean;
+};
+
 /**
- * Cloudflare's connecting IP, which the client cannot set.
- * If that header is absent, the last X-Forwarded-For entry. The first entry
- * is client-controlled, so it is never used.
+ * Prefer Cloudflare's connecting IP, then the last X-Forwarded-For entry.
+ * Optionally prefer Vercel's connecting IP when `trustVercelHeader` is true.
+ * The first X-Forwarded-For entry is client-controlled, so it is never used.
  */
-export function clientIp(headers: { get(name: string): string | null }): string | null {
+export function clientIp(
+  headers: { get(name: string): string | null },
+  options?: ClientIpOptions,
+): string | null {
+  if (options?.trustVercelHeader) {
+    const vercel = headers.get("x-vercel-forwarded-for")?.trim() ?? "";
+    if (vercel.length > 0) {
+      const parts = vercel.split(",").map((part) => part.trim()).filter((part) => part.length > 0);
+      const last = parts[parts.length - 1];
+      if (last !== undefined) return last;
+    }
+  }
   const cloudflare = headers.get("cf-connecting-ip")?.trim() ?? "";
   if (cloudflare.length > 0) return cloudflare;
   const forwarded = headers.get("x-forwarded-for");
@@ -116,6 +136,7 @@ export async function checkRateLimit(input: {
   env: RateLimitEnv;
   rpc: RateLimitRpc;
   cost?: number;
+  trustVercelHeader?: boolean;
   log?: (message: string) => void;
 }): Promise<RateLimitDecision> {
   const log = input.log ?? ((message: string) => {
@@ -126,7 +147,7 @@ export async function checkRateLimit(input: {
   const cost = acceptedCost(input.cost);
   if (cost === null) return { action: "deny", retryAfter: 60 };
 
-  const ip = clientIp(input.headers);
+  const ip = clientIp(input.headers, { trustVercelHeader: input.trustVercelHeader });
   if (ip === null) return { action: "allow" };
 
   const salt = input.env.get("MCP_RATE_LIMIT_SALT");

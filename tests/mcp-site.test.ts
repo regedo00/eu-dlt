@@ -41,7 +41,7 @@ test("the public catalog no longer describes MCP as upcoming", () => {
 
 test("the site tool list matches the Edge Function", () => {
   assert.deepEqual([...MCP_TOOLS], [...TOOL_NAMES]);
-  assert.equal(MCP_ENDPOINT, "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp");
+  assert.equal(MCP_ENDPOINT, "https://mcp.eu-dlt.com");
 });
 
 test("the homepage renders the MCP section and the hero link", () => {

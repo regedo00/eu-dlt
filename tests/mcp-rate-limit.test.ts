@@ -35,7 +35,7 @@ function allowHit(): RateLimitRpcResult {
   return { data: [{ allowed: true, retry_after: 0 }], error: null };
 }
 
-test("client IP prefers Cloudflare over a spoofed X-Forwarded-For", () => {
+test("client IP prefers Cloudflare, then the last X-Forwarded-For", () => {
   assert.equal(
     clientIp(headers({
       "x-forwarded-for": "203.0.113.5, 10.0.0.1",
@@ -56,6 +56,71 @@ test("client IP prefers Cloudflare over a spoofed X-Forwarded-For", () => {
   );
   assert.equal(clientIp(headers({ "x-real-ip": "192.0.2.1" })), null);
   assert.equal(clientIp(headers({})), null);
+});
+
+test("x-vercel-forwarded-for is ignored unless trustVercelHeader is true", () => {
+  const spoofed = headers({
+    "x-forwarded-for": "203.0.113.5, 10.0.0.1",
+    "cf-connecting-ip": "198.51.100.4",
+    "x-vercel-forwarded-for": "198.51.100.9",
+  });
+  assert.equal(clientIp(spoofed), "198.51.100.4");
+  assert.equal(clientIp(spoofed, { trustVercelHeader: false }), "198.51.100.4");
+  assert.equal(clientIp(spoofed, { trustVercelHeader: true }), "198.51.100.9");
+  assert.equal(
+    clientIp(
+      headers({
+        "x-forwarded-for": "203.0.113.5, 10.0.0.1",
+        "x-vercel-forwarded-for": "203.0.113.8, 198.51.100.9",
+      }),
+      { trustVercelHeader: true },
+    ),
+    "198.51.100.9",
+  );
+  assert.equal(
+    clientIp(
+      headers({
+        "x-forwarded-for": "203.0.113.5, 10.0.0.1",
+        "x-vercel-forwarded-for": "198.51.100.9",
+      }),
+    ),
+    "10.0.0.1",
+  );
+});
+
+test("checkRateLimit ignores a spoofed Vercel header by default", async () => {
+  const seen: Array<{ p_ip_hash: string }> = [];
+  const spoofed = headers({
+    "x-forwarded-for": "203.0.113.5, 10.0.0.1",
+    "x-vercel-forwarded-for": "198.51.100.9",
+  });
+  const salt = "salt-a";
+  await checkRateLimit({
+    method: "POST",
+    headers: spoofed,
+    env: env({ MCP_RATE_LIMIT_SALT: salt }),
+    rpc: async (args) => {
+      seen.push({ p_ip_hash: args.p_ip_hash });
+      return allowHit();
+    },
+  });
+  const expectedLastXff = createHash("sha256").update(`${salt}10.0.0.1`, "utf8").digest("hex");
+  const spoofedVercel = createHash("sha256").update(`${salt}198.51.100.9`, "utf8").digest("hex");
+  assert.equal(seen[0]?.p_ip_hash, expectedLastXff);
+  assert.notEqual(seen[0]?.p_ip_hash, spoofedVercel);
+
+  seen.length = 0;
+  await checkRateLimit({
+    method: "POST",
+    headers: spoofed,
+    env: env({ MCP_RATE_LIMIT_SALT: salt }),
+    trustVercelHeader: true,
+    rpc: async (args) => {
+      seen.push({ p_ip_hash: args.p_ip_hash });
+      return allowHit();
+    },
+  });
+  assert.equal(seen[0]?.p_ip_hash, spoofedVercel);
 });
 
 test("the IP hash is salted SHA-256 and is not the raw IP", async () => {

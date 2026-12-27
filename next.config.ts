@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { MCP_HOST } from "./lib/mcp";
 
 export function securityHeaders(nodeEnv: string | undefined = process.env.NODE_ENV) {
   const development = nodeEnv === "development";
@@ -36,6 +37,22 @@ export function securityHeaders(nodeEnv: string | undefined = process.env.NODE_E
   ];
 }
 
+/** Host-scoped beforeFiles rewrites for the public MCP subdomain. */
+export function mcpHostRewrites() {
+  return [
+    {
+      source: "/",
+      has: [{ type: "host" as const, value: MCP_HOST }],
+      destination: "/api/mcp",
+    },
+    {
+      source: "/mcp",
+      has: [{ type: "host" as const, value: MCP_HOST }],
+      destination: "/api/mcp",
+    },
+  ];
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
@@ -45,6 +62,11 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return securityHeaders();
+  },
+  async rewrites() {
+    return {
+      beforeFiles: mcpHostRewrites(),
+    };
   },
 };
 

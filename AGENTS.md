@@ -25,7 +25,7 @@ Read these instead of guessing. They are not repeated here.
 - `proxy.ts`: Next.js proxy that refreshes the Supabase session.
 - `supabase/migrations/`: SQL migrations, applied in filename order.
 - `supabase/tests/`: SQL gate tests, run with `psql` in CI.
-- `supabase/functions/mcp/`: the public read-only MCP server (Deno Edge Function). Shared code is in `supabase/functions/_shared/`.
+- `app/api/mcp/`: the primary public read-only MCP server (Vercel), also served at `https://mcp.eu-dlt.com`. Shared pure TypeScript is in `supabase/functions/_shared/`; Vercel wiring is in `lib/mcp-server/`. `supabase/functions/mcp/` remains the Supabase Edge Function fallback.
 - `scripts/`: Python weekly search and categorize jobs (`weekly_search.py`, `categorize_uncategorized.py`). Their tests are in `scripts/tests/`.
 - `tests/`: Node tests (`tests/*.test.ts`).
 - `docs/`: the reference notes above, and design handoffs in `docs/design/`.

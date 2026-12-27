@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - "supabase/functions/**"
+      - "lib/mcp-server/**"
       - ".github/workflows/mcp-function.yml"
   push:
     branches: [master]
     paths:
       - "supabase/functions/**"
+      - "lib/mcp-server/**"
       - ".github/workflows/mcp-function.yml"
 
 permissions:
