@@ -1,0 +1,93 @@
+name: Weekly digest email
+
+on:
+  schedule:
+    # Mondays 09:30 UTC, after the 06:00 / 07:00 / 08:00 search batches.
+    - cron: "30 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Lookback window in days
+        required: false
+        default: "7"
+        type: string
+      mode:
+        description: editorial drafts or public approved claims
+        required: false
+        default: editorial
+        type: choice
+        options:
+          - editorial
+          - public
+      dry_run:
+        description: Render only; do not call Resend
+        required: false
+        default: false
+        type: boolean
+      skip_ai:
+        description: Skip the Parallel AI summary block
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: weekly-digest-email
+      cancel-in-progress: false
+    env:
+      # PARALLEL_API_KEY and RESEND_API_KEY stay in the environment. Do not
+      # pass them as command arguments. INGEST_DATABASE_URL is the same
+      # session pooler secret weekly search uses. The script switches to the
+      # ingest role and only SELECTs. It never writes to Postgres.
+      PARALLEL_API_KEY: ${{ secrets.PARALLEL_API_KEY }}
+      INGEST_DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      DIGEST_FROM_EMAIL: ${{ secrets.DIGEST_FROM_EMAIL }}
+      DIGEST_TO_EMAIL: ${{ secrets.DIGEST_TO_EMAIL }}
+      DIGEST_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.days || '7' }}
+      DIGEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'editorial' }}
+      DIGEST_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || '' }}
+      DIGEST_SKIP_AI: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_ai && 'true' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install psql
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Send weekly digest
+        id: digest
+        run: |
+          set -euo pipefail
+          args=(--days "${DIGEST_DAYS}" --mode "${DIGEST_MODE}")
+          if [ "${DIGEST_SKIP_AI}" = "true" ]; then
+            args+=(--skip-ai)
+          fi
+          if [ "${DIGEST_DRY_RUN}" = "true" ]; then
+            args+=(--dry-run --preview-html digest-preview.html)
+          fi
+          python3 scripts/weekly_digest.py "${args[@]}" | tee digest-plain.txt
+          {
+            echo "## Weekly digest"
+            echo ""
+            echo "- mode: \`${DIGEST_MODE}\`"
+            echo "- days: \`${DIGEST_DAYS}\`"
+            echo "- dry_run: \`${DIGEST_DRY_RUN:-false}\`"
+            echo "- skip_ai: \`${DIGEST_SKIP_AI:-false}\`"
+            echo ""
+            echo '```'
+            cat digest-plain.txt
+            echo '```'
+            if [ -f digest-preview.html ]; then
+              echo ""
+              echo "HTML preview written to \`digest-preview.html\` on the runner (dry-run)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
