@@ -86,6 +86,34 @@ async function guard(run: () => Promise<ToolResult>): Promise<ToolResult> {
   }
 }
 
+/** Dataset-wide latest last_verified_at from public_sources, or null when none. */
+async function datasetDataAsOf(db: Db): Promise<string | null> {
+  const result = await db({
+    view: VIEW_SOURCES,
+    select: "last_verified_at",
+    filters: [],
+    order: [{ column: "last_verified_at", ascending: false, nullsFirst: false }],
+    range: { from: 0, to: 0 },
+  });
+  const row = asRecord(result.rows[0]);
+  return latestVerified([row?.last_verified_at ?? null]);
+}
+
+async function okWithDataAsOf(db: Db, payload: Record<string, unknown>): Promise<ToolResult> {
+  return ok(await datasetDataAsOf(db), payload);
+}
+
+async function themeExists(db: Db, theme: string): Promise<boolean> {
+  const result = await db({
+    view: VIEW_THEMES,
+    select: "theme_slug",
+    filters: [{ kind: "eq", column: "theme_slug", value: theme }],
+    order: [],
+    range: { from: 0, to: 0 },
+  });
+  return result.rows.length > 0;
+}
+
 const NEWEST: Order[] = [
   { column: "period_start", ascending: false, nullsFirst: false },
   { column: "claim_key", ascending: true, nullsFirst: false },
@@ -143,7 +171,7 @@ export function searchSources(db: Db, input: SearchSourcesInput): Promise<ToolRe
       ...pageInfo(result.count, input.limit, input.offset, result.rows.length),
     };
     if (sources.length === 0) payload.note = emptyNote("source");
-    return ok(latestVerified(sources.map((source) => source.last_verified_at)), payload);
+    return okWithDataAsOf(db, payload);
   });
 }
 
@@ -168,11 +196,11 @@ export function getEntity(db: Db, input: GetEntityInput): Promise<ToolResult> {
       ? found.rows.filter((row) => entityMatchesName(row, input.name as string))
       : found.rows;
     if (matched.length === 0) {
-      return ok(null, { entities: [], claims: [], note: emptyNote("entity") });
+      return okWithDataAsOf(db, { entities: [], claims: [], note: emptyNote("entity") });
     }
     const capped = found.count != null && found.count > found.rows.length;
     if (matched.length > 1 || capped) {
-      return ok(null, {
+      return okWithDataAsOf(db, {
         candidates: matched.map((row) => {
           const entity = shapeEntity(row);
           return { id: entity.id, short_id: entity.short_id, name: entity.name, kind: entity.kind };
@@ -183,7 +211,7 @@ export function getEntity(db: Db, input: GetEntityInput): Promise<ToolResult> {
     }
     const entity = shapeEntity(matched[0]);
     if (entity.id == null) {
-      return ok(null, { entities: [], claims: [], note: emptyNote("entity") });
+      return okWithDataAsOf(db, { entities: [], claims: [], note: emptyNote("entity") });
     }
     const claimsQuery: Query = {
       view: VIEW_TIMELINE,
@@ -208,7 +236,7 @@ export function getEntity(db: Db, input: GetEntityInput): Promise<ToolResult> {
       warnings,
     );
     if (claims.length === 0) payload.note = emptyNote("claim");
-    return ok(latestVerified(claims.map((claim) => claim.last_verified_at)), payload);
+    return okWithDataAsOf(db, payload);
   });
 }
 
@@ -259,6 +287,13 @@ export function listTimeline(db: Db, input: ListTimelineInput): Promise<ToolResu
       });
       hiddenFutureCount = counted.count ?? 0;
     }
+    const matched = result.count ?? result.rows.length;
+    if (input.theme && matched === 0) {
+      const exists = await themeExists(db, input.theme);
+      if (!exists) {
+        return invalidInput(`Unknown theme "${input.theme}". Call list_themes to see valid theme slugs.`);
+      }
+    }
     const { claims, warnings } = takeClaims(result.rows);
     const payload = withWarnings(
       {
@@ -274,7 +309,7 @@ export function listTimeline(db: Db, input: ListTimelineInput): Promise<ToolResu
       notes.push(hiddenFutureNote(hiddenFutureCount));
     }
     if (notes.length > 0) payload.note = notes.join(" ");
-    return ok(latestVerified(claims.map((claim) => claim.last_verified_at)), payload);
+    return okWithDataAsOf(db, payload);
   });
 }
 
@@ -295,12 +330,12 @@ export function getClaim(db: Db, input: GetClaimInput): Promise<ToolResult> {
   return guard(async () => {
     const result = await db(claimLookup(input));
     if (result.rows.length === 0) {
-      return ok(null, { claims: [], note: emptyNote("claim") });
+      return okWithDataAsOf(db, { claims: [], note: emptyNote("claim") });
     }
     const { claims, warnings } = takeClaims(result.rows.slice(0, 1));
     const payload = withWarnings({ claims }, warnings);
     if (claims.length === 0) payload.note = emptyNote("claim");
-    return ok(latestVerified(claims.map((claim) => claim.last_verified_at)), payload);
+    return okWithDataAsOf(db, payload);
   });
 }
 
@@ -308,7 +343,7 @@ export function getClaimProvenance(db: Db, input: GetClaimInput): Promise<ToolRe
   return guard(async () => {
     const result = await db(claimLookup(input));
     if (result.rows.length === 0) {
-      return ok(null, { claims: [], sources: [], note: emptyNote("claim") });
+      return okWithDataAsOf(db, { claims: [], sources: [], note: emptyNote("claim") });
     }
     const row = asRecord(result.rows[0]);
     const header = shapeClaimHeader(row);
@@ -324,7 +359,7 @@ export function getClaimProvenance(db: Db, input: GetClaimInput): Promise<ToolRe
     }
     if (ids.length === 0 || header == null) {
       const key = header?.claim_key ?? header?.claim_id ?? "unknown";
-      return ok(null, {
+      return okWithDataAsOf(db, {
         claims: [],
         sources: [],
         warnings: [`Claim ${key} was omitted because it has no source citation.`],
@@ -354,12 +389,8 @@ export function getClaimProvenance(db: Db, input: GetClaimInput): Promise<ToolRe
       if (!full) warnings.push(`Source ${id} was not on the public source list.`);
       return shapeProvenanceSource(full ?? { id }, locators.get(id));
     });
-    const verified = [
-      header.last_verified_at,
-      ...sources.map((source) => source.last_verified_at),
-    ];
     const payload = withWarnings({ claims: [header], sources }, warnings);
-    return ok(latestVerified(verified), payload);
+    return okWithDataAsOf(db, payload);
   });
 }
 
@@ -455,7 +486,7 @@ export function searchEntities(db: Db, input: SearchEntitiesInput): Promise<Tool
         count = page.count ?? fetched.count;
       }
       const entities = rows.map((row) => labelEntity(row, input.query, terms.terms));
-      return ok(null, {
+      return okWithDataAsOf(db, {
         entities,
         ...pageInfo(count, input.limit, input.offset, rows.length),
       });
@@ -470,7 +501,7 @@ export function searchEntities(db: Db, input: SearchEntitiesInput): Promise<Tool
     else if (ranked.every((entity) => entity.match_type === "description")) {
       payload.note = DESCRIPTION_ONLY_ENTITY_NOTE;
     }
-    return ok(null, payload);
+    return okWithDataAsOf(db, payload);
   });
 }
 
@@ -539,6 +570,6 @@ export function listThemes(db: Db, input: ListThemesInput): Promise<ToolResult> 
       .filter((theme) => theme.slug != null);
     const payload: Record<string, unknown> = { themes };
     if (themes.length === 0) payload.note = emptyNote("theme");
-    return ok(null, payload);
+    return okWithDataAsOf(db, payload);
   });
 }

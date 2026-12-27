@@ -22,7 +22,8 @@ export const MAX_TERM_LENGTH = 60;
 export const THEME_ROW_CEILING = 1000;
 /** search_entities ranks at most this many rows. A larger total keeps database order. */
 export const ENTITY_SEARCH_CEILING = 1000;
-export const MAX_QUERIES_PER_CALL = 2;
+/** Ceiling covers data_as_of plus list_timeline's hidden-future count and unknown-theme check. */
+export const MAX_QUERIES_PER_CALL = 4;
 export const QUERY_TIMEOUT_MS = 8000;
 export const MAX_BODY_BYTES = 65536;
 
