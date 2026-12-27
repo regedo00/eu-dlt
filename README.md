@@ -14,7 +14,7 @@ Pages: [/](https://www.eu-dlt.com/), [/map](https://www.eu-dlt.com/map), [/timel
 
 Server name: `eu-dlt`.
 
-Endpoint: `https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp`
+Endpoint: `https://mcp.eu-dlt.com`
 
 Streamable HTTP. No sign-up, no key, read-only. Seven tools: `search_sources`, `get_entity`, `list_timeline`, `get_claim`, `get_claim_provenance`, `search_entities`, `list_themes`. Rate limit: 60 requests a minute and 2000 a day per IP.
 
@@ -54,7 +54,7 @@ Cursor and other apps take this file. Paste it into the app's MCP settings. No k
 {
   "mcpServers": {
     "eu-dlt": {
-      "url": "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp"
+      "url": "https://mcp.eu-dlt.com"
     }
   }
 }
