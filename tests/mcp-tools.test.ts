@@ -47,18 +47,40 @@ const CLAIM = "11111111-1111-4111-8111-111111111111";
 const FROM = "22222222-2222-4222-8222-222222222222";
 const TO = "33333333-3333-4333-8333-333333333333";
 const SOURCE = "44444444-4444-4444-8444-444444444444";
+const DATASET_AS_OF = "2026-09-15T12:00:00.000Z";
 
-function capture(responses: Array<QueryResult | Error>): { db: Db; queries: Query[] } {
+function isDataAsOfQuery(query: Query): boolean {
+  return (
+    query.view === VIEW_SOURCES &&
+    query.select === "last_verified_at" &&
+    query.filters.length === 0 &&
+    query.range?.from === 0 &&
+    query.range?.to === 0
+  );
+}
+
+function capture(
+  responses: Array<QueryResult | Error>,
+  dataAsOf: string | null = DATASET_AS_OF,
+): { db: Db; queries: Query[] } {
   const queries: Query[] = [];
   let index = 0;
   const db: Db = async (query) => {
     queries.push(query);
+    if (isDataAsOfQuery(query)) {
+      if (dataAsOf == null) return { rows: [], count: 0 };
+      return { rows: [{ last_verified_at: dataAsOf }], count: 1 };
+    }
     const next = responses[index] ?? { rows: [], count: 0 };
     index += 1;
     if (next instanceof Error) throw next;
     return next;
   };
   return { db, queries };
+}
+
+function themeExistsRow(slug: string): QueryResult {
+  return { rows: [{ theme_slug: slug }], count: 1 };
 }
 
 function notices(result: ToolResult): void {
@@ -175,7 +197,8 @@ test("search_sources builds the source query and shapes rows", async () => {
   ]);
   assert.equal(result.structuredContent.total, 1);
   assert.equal(result.structuredContent.has_more, false);
-  assert.equal(result.structuredContent.data_as_of, "2026-04-01T00:00:00.000Z");
+  assert.equal(result.structuredContent.data_as_of, DATASET_AS_OF);
+  assert.equal(queries.some(isDataAsOfQuery), true);
 });
 
 test("search_sources empty rows return the source note", async () => {
@@ -217,7 +240,7 @@ test("list_timeline filters future rows and periods, and drops them when include
     { column: "claim_key", ascending: true, nullsFirst: false },
   ]);
 
-  assert.equal(hidden.queries.length, 2);
+  assert.equal(hidden.queries.filter((query) => !isDataAsOfQuery(query)).length, 2);
   assert.ok(hidden.queries.length <= MAX_QUERIES_PER_CALL);
   assert.equal(hidden.queries[1].head, true);
   assert.equal(hidden.queries[1].range, null);
@@ -228,10 +251,11 @@ test("list_timeline filters future rows and periods, and drops them when include
     { kind: "contains", column: "theme_slugs", value: ["pilot-regime"] },
     { kind: "or_ilike_contains", columns: TIMELINE_SEARCH_COLUMNS, term: "esma" },
   ]);
+  assert.equal(isDataAsOfQuery(hidden.queries[2]), true);
 
   const shown = capture([{ rows: [], count: 0 }]);
   await listTimeline(shown.db, must(parseListTimeline({ from: "2024", include_future: true })));
-  assert.equal(shown.queries.length, 1);
+  assert.equal(shown.queries.filter((query) => !isDataAsOfQuery(query)).length, 1);
   assert.deepEqual(shown.queries[0].filters, [
     { kind: "gte", column: "period_end", value: "2024-01-01" },
   ]);
@@ -279,7 +303,7 @@ test("list_timeline shapes a cited claim", async () => {
   const citations = claims[0].citations as Array<{ locator: string; source_short_id: string }>;
   assert.equal(citations[0].locator, "Article 1");
   assert.equal(citations[0].source_short_id, "reg-2022-858");
-  assert.equal(result.structuredContent.data_as_of, "2026-01-02T03:04:05.000Z");
+  assert.equal(result.structuredContent.data_as_of, DATASET_AS_OF);
   assert.equal("hidden_future_count" in result.structuredContent, false);
 });
 
@@ -292,7 +316,7 @@ test("get_entity with an ambiguous name returns candidates and does not load cla
   ]);
   const result = await getEntity(db, must(parseGetEntity({ name: "dlt pilot regime" })));
   notices(result);
-  assert.equal(queries.length, 1);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 1);
   assert.equal(queries[0].view, VIEW_ENTITIES);
   assert.deepEqual(queries[0].filters, [{ kind: "name_or_alias", value: "dlt pilot regime" }]);
   const candidates = result.structuredContent.candidates as Array<{ id: string }>;
@@ -307,7 +331,7 @@ test("get_entity loads claims for one match and hides future rows by default", a
   ]);
   const result = await getEntity(db, must(parseGetEntity({ name: "DLT Pilot Regime", claims_limit: 1 })));
   notices(result);
-  assert.equal(queries.length, 2);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 2);
   assert.deepEqual(queries[1].filters, [
     { kind: "or_eq", columns: ["from_entity_id", "to_entity_id"], value: TO },
     { kind: "eq", column: "is_future", value: false },
@@ -384,7 +408,7 @@ test("get_claim_provenance loads the source row and keeps the locator", async ()
   ]);
   const result = await getClaimProvenance(db, must(parseGetClaim({ claim_key: "pilot-regime" })));
   notices(result);
-  assert.equal(queries.length, 2);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 2);
   assert.equal(queries[1].view, VIEW_SOURCES);
   assert.equal(queries[1].select, PUBLIC_SOURCES_SELECT);
   assert.deepEqual(queries[1].filters, [{ kind: "in", column: "id", value: [SOURCE] }]);
@@ -394,14 +418,14 @@ test("get_claim_provenance loads the source row and keeps the locator", async ()
   assert.equal(sources[0].key_point, "Pilot regime.");
   const claims = result.structuredContent.claims as Array<{ date_field: string; last_verified_at: string }>;
   assert.equal(claims[0].date_field, "applicable_from");
-  assert.equal(result.structuredContent.data_as_of, "2026-08-01T00:00:00.000Z");
+  assert.equal(result.structuredContent.data_as_of, DATASET_AS_OF);
 });
 
 test("search_entities fetches the match ceiling and labels a name hit", async () => {
   const { db, queries } = capture([{ rows: [entityRow()], count: 1 }]);
   const result = await searchEntities(db, must(parseSearchEntities({ query: "pilot regime", kind: "regime" })));
   notices(result);
-  assert.equal(queries.length, 1);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 1);
   assert.deepEqual(queries[0].filters, [
     { kind: "or_ilike_contains", columns: ENTITY_SEARCH_COLUMNS, term: "pilot" },
     { kind: "or_ilike_contains", columns: ENTITY_SEARCH_COLUMNS, term: "regime" },
@@ -469,7 +493,7 @@ test("search_entities ranks an exact name above a description mention with more 
   const { db, queries } = capture([{ rows: [desk, ecb, pontes], count: 3 }]);
   const result = await searchEntities(db, must(parseSearchEntities({ query: "Pontes" })));
   notices(result);
-  assert.equal(queries.length, 1);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 1);
   const entities = result.structuredContent.entities as Array<{ name: string; match_type: string }>;
   assert.deepEqual(
     entities.map((entity) => `${entity.name}:${entity.match_type}`),
@@ -536,7 +560,7 @@ test("search_entities drops short-query securities false positives", async () =>
   const { db, queries } = capture([{ rows: [securities, board], count: 2 }]);
   const result = await searchEntities(db, must(parseSearchEntities({ query: "SEC" })));
   notices(result);
-  assert.equal(queries.length, 1);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 1);
   assert.deepEqual(result.structuredContent.entities, []);
   assert.equal(result.structuredContent.total, 0);
   assert.equal(result.structuredContent.has_more, false);
@@ -667,7 +691,7 @@ test("search_entities notes description-only matches", async () => {
   });
   const { db, queries } = capture([{ rows: [zed, amy, nia], count: 3 }]);
   const result = await searchEntities(db, must(parseSearchEntities({ query: "settlement finality" })));
-  assert.equal(queries.length, 1);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 1);
   const entities = result.structuredContent.entities as Array<{ name: string; match_type: string }>;
   assert.deepEqual(
     entities.map((entity) => `${entity.name}:${entity.match_type}`),
@@ -696,7 +720,7 @@ test("search_entities keeps database order when matches exceed the ceiling", asy
     inside.db,
     must(parseSearchEntities({ query: "SEC", limit: 1 })),
   );
-  assert.equal(inside.queries.length, 1);
+  assert.equal(inside.queries.filter((query) => !isDataAsOfQuery(query)).length, 1);
   assert.equal(rankedAside.structuredContent.total, ENTITY_SEARCH_CEILING + 1);
   const first = rankedAside.structuredContent.entities as Array<{ name: string }>;
   assert.equal(first[0].name, "Securities Market");
@@ -711,7 +735,7 @@ test("search_entities keeps database order when matches exceed the ceiling", asy
     paged.db,
     must(parseSearchEntities({ query: "pilot", offset: ENTITY_SEARCH_CEILING, limit: 1 })),
   );
-  assert.equal(paged.queries.length, 2);
+  assert.equal(paged.queries.filter((query) => !isDataAsOfQuery(query)).length, 2);
   assert.ok(paged.queries.length <= MAX_QUERIES_PER_CALL);
   assert.deepEqual(paged.queries[1].range, { from: ENTITY_SEARCH_CEILING, to: ENTITY_SEARCH_CEILING });
   const entities = result.structuredContent.entities as Array<{ name: string }>;
@@ -723,13 +747,14 @@ test("list_timeline reports hidden future claims and keeps the empty note", asyn
   const { db, queries } = capture([
     { rows: [], count: 0 },
     { rows: [], count: 4 },
+    themeExistsRow("pilot-regime"),
   ]);
   const result = await listTimeline(
     db,
     must(parseListTimeline({ from: "2099", include_future: false, entity_id: FROM, theme: "pilot-regime" })),
   );
   notices(result);
-  assert.equal(queries.length, 2);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 3);
   assert.ok(queries.length <= MAX_QUERIES_PER_CALL);
   assert.equal(queries[1].head, true);
   assert.deepEqual(queries[0].filters, [
@@ -744,6 +769,8 @@ test("list_timeline reports hidden future claims and keeps the empty note", asyn
     { kind: "or_eq", columns: ["from_entity_id", "to_entity_id"], value: FROM },
     { kind: "contains", column: "theme_slugs", value: ["pilot-regime"] },
   ]);
+  assert.equal(queries[2].view, VIEW_THEMES);
+  assert.deepEqual(queries[2].filters, [{ kind: "eq", column: "theme_slug", value: "pilot-regime" }]);
   assert.deepEqual(result.structuredContent.claims, []);
   assert.equal(result.structuredContent.hidden_future_count, 4);
   assert.equal(result.structuredContent.note, `${emptyNote("claim")} ${hiddenFutureNote(4)}`);
@@ -755,11 +782,80 @@ test("list_timeline adds hidden_future_count beside returned claims", async () =
     { rows: [], count: 1 },
   ]);
   const result = await listTimeline(db, must(parseListTimeline({ include_future: false })));
-  assert.equal(queries.length, 2);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 2);
   const claims = result.structuredContent.claims as unknown[];
   assert.equal(claims.length, 1);
   assert.equal(result.structuredContent.hidden_future_count, 1);
   assert.equal(result.structuredContent.note, hiddenFutureNote(1));
+});
+
+test("list_timeline rejects an unknown theme with invalid_input", async () => {
+  const { db, queries } = capture([
+    { rows: [], count: 0 },
+    { rows: [], count: 0 },
+    { rows: [], count: 0 },
+  ]);
+  const result = await listTimeline(db, must(parseListTimeline({ theme: "not-a-theme" })));
+  assert.equal(result.isError, true);
+  const error = result.structuredContent.error as { code: string; message: string };
+  assert.equal(error.code, "invalid_input");
+  assert.match(error.message, /Unknown theme "not-a-theme"/);
+  assert.match(error.message, /list_themes/);
+  assert.equal(queries.filter((query) => !isDataAsOfQuery(query)).length, 3);
+  assert.equal(queries[2].view, VIEW_THEMES);
+  assert.deepEqual(queries[2].filters, [{ kind: "eq", column: "theme_slug", value: "not-a-theme" }]);
+  assert.equal(queries.some(isDataAsOfQuery), false);
+});
+
+test("list_timeline keeps an empty claims list for a known theme with no matches", async () => {
+  const { db, queries } = capture([
+    { rows: [], count: 0 },
+    { rows: [], count: 0 },
+    themeExistsRow("pilot-regime"),
+  ]);
+  const result = await listTimeline(
+    db,
+    must(parseListTimeline({ theme: "pilot-regime", from: "1990", to: "1990" })),
+  );
+  notices(result);
+  assert.deepEqual(result.structuredContent.claims, []);
+  assert.match(String(result.structuredContent.note), /No approved claim matches/);
+  assert.equal(result.isError, false);
+  assert.equal(queries[2].view, VIEW_THEMES);
+  assert.deepEqual(queries[2].filters, [{ kind: "eq", column: "theme_slug", value: "pilot-regime" }]);
+});
+
+test("data_as_of is dataset-wide and identical across tools and page sizes", async () => {
+  const claimA = claimRow({ last_verified_at: "2020-01-01T00:00:00.000Z" });
+  const claimB = claimRow({
+    claim_id: "55555555-5555-4555-8555-555555555555",
+    claim_key: "mica",
+    last_verified_at: "2021-01-01T00:00:00.000Z",
+  });
+  const one = await listTimeline(
+    capture([{ rows: [claimA], count: 2 }]).db,
+    must(parseListTimeline({ limit: 1, include_future: true })),
+  );
+  const two = await listTimeline(
+    capture([{ rows: [claimA, claimB], count: 2 }]).db,
+    must(parseListTimeline({ limit: 2, include_future: true })),
+  );
+  const themes = await listThemes(capture([{ rows: [theme("mica", "MiCA", 1, "regulation", "Regulation", 1, "a")], count: 1 }]).db, must(parseListThemes({})));
+  const entities = await searchEntities(
+    capture([{ rows: [entityRow()], count: 1 }]).db,
+    must(parseSearchEntities({ query: "pilot" })),
+  );
+  assert.equal(one.structuredContent.data_as_of, DATASET_AS_OF);
+  assert.equal(two.structuredContent.data_as_of, DATASET_AS_OF);
+  assert.equal(themes.structuredContent.data_as_of, DATASET_AS_OF);
+  assert.equal(entities.structuredContent.data_as_of, DATASET_AS_OF);
+});
+
+test("data_as_of is null when public_sources has no freshness row", async () => {
+  const { db } = capture([{ rows: [claimRow()], count: 1 }, { rows: [], count: 0 }], null);
+  const result = await listTimeline(db, must(parseListTimeline({ include_future: true })));
+  notices(result);
+  assert.equal(result.structuredContent.data_as_of, null);
 });
 
 test("mcp tool descriptions explain paging, provenance, and claim_count", () => {

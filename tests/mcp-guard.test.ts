@@ -39,7 +39,7 @@ test("the query runner rejects a view outside ALLOWED_VIEWS", () => {
   assert.doesNotThrow(() => assertAllowedView("public_timeline"));
 });
 
-test("a tool call stops after two database queries", async () => {
+test("a tool call stops after four database queries", async () => {
   let calls = 0;
   const db: Db = async () => {
     calls += 1;
@@ -48,11 +48,13 @@ test("a tool call stops after two database queries", async () => {
   const limited = limitQueries(db);
   await limited({ view: "public_sources", select: "id", filters: [], order: [], range: null });
   await limited({ view: "public_entities", select: "id", filters: [], order: [], range: null });
+  await limited({ view: "public_timeline", select: "claim_id", filters: [], order: [], range: null });
+  await limited({ view: "map_entity_themes", select: "theme_slug", filters: [], order: [], range: null });
   await assert.rejects(
-    limited({ view: "public_timeline", select: "claim_id", filters: [], order: [], range: null }),
+    limited({ view: "public_sources", select: "last_verified_at", filters: [], order: [], range: null }),
     /Query cap exceeded/,
   );
-  assert.equal(calls, 2);
+  assert.equal(calls, 4);
 });
 
 test("supabase/functions does not name a secret key", () => {
@@ -85,7 +87,7 @@ test("shared function modules stay free of Deno and package imports", () => {
   }
 });
 
-test("the edge entry uses the anon key, a two-query cap and an 8s abort", () => {
+test("the edge entry uses the anon key, a query cap and an 8s abort", () => {
   const source = readFileSync(join(root, "supabase/functions/mcp/index.ts"), "utf8");
   assert.match(source, /SUPABASE_ANON_KEY/);
   assert.match(source, /persistSession:\s*false/);
