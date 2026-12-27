@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "@modelcontextprotocol/sdk": "^1.25.3",
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/analytics": "^2.0.1",
