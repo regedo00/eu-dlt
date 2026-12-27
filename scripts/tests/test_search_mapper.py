@@ -394,9 +394,10 @@ class WeeklySearchMapperTest(unittest.TestCase):
 
             self.assertEqual(len(plan.inserts), 1, raw)
             self.assertIsNone(plan.inserts[0].publication_date, raw)
+            self.assertEqual(plan.inserts[0].publisher, "ESMA", raw)
             self.assertEqual(plan.hits[0].disposition, "inserted", raw)
             values = sql.split("insert into sources (", 1)[1].split(") values (", 1)[1].split(");", 1)[0]
-            self.assertTrue(values.rstrip().endswith("null,\n  null"), raw)
+            self.assertTrue(values.rstrip().endswith("null,\n  null,\n  'ESMA'"), raw)
 
     def test_new_allowlisted_url_becomes_a_draft_source(self) -> None:
         fixture = _load("new_allowlisted.json")
@@ -420,10 +421,12 @@ class WeeklySearchMapperTest(unittest.TestCase):
         self.assertEqual(plan.hits[0].disposition, "inserted")
         self.assertEqual(plan.hits[0].publish_date, "2026-01-15")
         self.assertEqual(insert.publication_date, "2026-01-15")
+        self.assertEqual(insert.publisher, "ESMA")
         self.assertEqual(plan.updates, ())
         self.assertNotIn("publish_date", column_list)
         self.assertIn("publication_date", column_list)
-        self.assertIn("'2026-01-15'\n);", sql)
+        self.assertIn("publisher", column_list)
+        self.assertIn("'2026-01-15',\n  'ESMA'\n);", sql)
         self.assertNotIn("rights_class", column_list)
         self.assertNotIn("review_status", column_list)
         self.assertNotIn("last_verified_at", sql)

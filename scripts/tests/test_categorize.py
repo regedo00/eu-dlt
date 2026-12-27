@@ -442,10 +442,13 @@ class CategorizeDraftTest(unittest.TestCase):
         self.assertNotIn("insert into entities", bare)
         self.assertNotIn("insert into entity_aliases", bare)
         self.assertNotIn("update entities", bare)
-        self.assertEqual(bare.count("update sources"), 1)
-        update_sql = bare.split("update sources", 1)[1].split(";", 1)[0]
-        self.assertIn("set title =", update_sql)
-        self.assertEqual(update_sql.count("set "), 1)
+        self.assertEqual(bare.count("update sources"), 2)
+        title_sql = bare.split("update sources", 1)[1].split(";", 1)[0]
+        self.assertIn("set title =", title_sql)
+        self.assertEqual(title_sql.count("set "), 1)
+        publisher_sql = bare.split("update sources", 2)[2].split(";", 1)[0]
+        self.assertIn("set publisher =", publisher_sql)
+        self.assertEqual(publisher_sql.count("set "), 1)
         self.assertNotIn("update claims", bare)
         self.assertNotIn("rights_class", bare)
         self.assertNotIn("promote_", bare)
@@ -1618,7 +1621,7 @@ class CategorizeDraftTest(unittest.TestCase):
         sql = result.sql or ""
         self.assertEqual(sql.lower().count("insert into claims"), 3)
         self.assertEqual(sql.lower().count("insert into claim_sources"), 3)
-        self.assertEqual(sql.lower().count("update sources"), 1)
+        self.assertEqual(sql.lower().count("update sources"), 2)
         self.assertIn(claim_key_for(SOURCE_ID, 2), sql)
         self.assertIn("true", sql)
         self.assertIn("body_ai_suggested", sql)

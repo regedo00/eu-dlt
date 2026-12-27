@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Callable
 
+from publisher_infer import infer_publisher
 from theme_config import (
     PathRule,
     RelevanceFilter,
@@ -243,6 +244,7 @@ class SourceInsert:
     supersedes_source_id: str | None
     publication_date: str | None = None
     topic: str | None = None
+    publisher: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1738,6 +1740,7 @@ def _insert_new(
         supersedes_source_id=supersedes,
         publication_date=_calendar_day(publish_date),
         topic=_topic_for_insert(query_name, supersedes),
+        publisher=infer_publisher(url),
     )
     sources.append(
         ExistingSource(
@@ -1930,10 +1933,13 @@ def _insert_sql(insert: SourceInsert) -> list[str]:
     if insert.publication_date is not None and _calendar_day(insert.publication_date) is None:
         raise ValueError("publication_date")
     _require_topic(insert)
+    publisher_sql = (
+        _sql_text(insert.publisher) if insert.publisher is not None else "null"
+    )
     return [
         "insert into sources (",
         "  id, url, url_normalized, title, celex, content_hash, retrieved_at, topic,",
-        "  supersedes_source_id, publication_date",
+        "  supersedes_source_id, publication_date, publisher",
         ") values (",
         f"  {_sql_uuid(insert.id)},",
         f"  {_sql_text(insert.url)},",
@@ -1944,7 +1950,8 @@ def _insert_sql(insert: SourceInsert) -> list[str]:
         f"  {_sql_stamp(insert.retrieved_at)},",
         f"  {_sql_text(insert.topic)},",
         f"  {_sql_uuid(insert.supersedes_source_id) if insert.supersedes_source_id else 'null'},",
-        f"  {_sql_text(insert.publication_date)}",
+        f"  {_sql_text(insert.publication_date)},",
+        f"  {publisher_sql}",
         ");",
         "do $$ begin",
         "  if not exists (",
