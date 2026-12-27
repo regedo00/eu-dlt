@@ -174,23 +174,25 @@ class SourceDateSqlTest(unittest.TestCase):
         self.assertIn("last_verified_at is null", sql)
         self.assertIn("'2024-06-01'::date", sql)
         updates = _source_updates(sql)
-        self.assertEqual(len(updates), 2)
+        self.assertEqual(len(updates), 3)
         self.assertTrue(any("set title =" in item and "publication_date" not in item.split("where", 1)[0] for item in updates))
         self.assertTrue(any("set publication_date =" in item for item in updates))
+        self.assertTrue(any("set publisher =" in item for item in updates))
 
     def test_where_protects_an_existing_date_and_a_missing_date_skips_the_update(self) -> None:
         dated = _render([_draft("2024-06-01")])
         self.assertIn("publication_date is null or btrim(publication_date) = ''", dated)
         undated = _render([_draft(None)])
-        self.assertEqual(len(_source_updates(undated)), 1)
+        self.assertEqual(len(_source_updates(undated)), 2)
         self.assertNotIn("set publication_date =", undated.lower())
+        self.assertIn("set publisher = 'ESMA'", undated)
 
     def test_invalid_dates_do_not_update_the_source(self) -> None:
         future = date(2026, 12, 20)
         for value in ("20261214", "2026-W50-1", "2026-13-40", "2026-12", future.isoformat()):
             sql = _render([_draft(value)], today=TODAY)
             self.assertNotIn("set publication_date =", sql.lower(), value)
-            self.assertEqual(len(_source_updates(sql)), 1, value)
+            self.assertEqual(len(_source_updates(sql)), 2, value)
 
     def test_disagreeing_claim_dates_skip_the_update_and_log(self) -> None:
         drafts = [
@@ -204,7 +206,7 @@ class SourceDateSqlTest(unittest.TestCase):
         err = StringIO()
         with redirect_stderr(err):
             sql = _render(drafts)
-        self.assertEqual(len(_source_updates(sql)), 1)
+        self.assertEqual(len(_source_updates(sql)), 2)
         self.assertNotIn("set publication_date =", sql.lower())
         self.assertIn(
             f"source-date-skipped source={SOURCE_ID} reason=claims-disagree",

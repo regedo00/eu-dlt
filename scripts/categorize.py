@@ -49,6 +49,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from publisher_infer import infer_publisher
 from search_mapper import (
     UUID_RE,
     _sql_text,
@@ -2209,7 +2210,7 @@ def _agreed_source_publication_date(
 def _guard_draft_sql(script: str, entity_inserts: int) -> None:
     bare = re.sub(r"'(?:''|[^'])*'", "''", script).lower()
     count = bare.count("update sources")
-    if count not in (1, 2):
+    if count not in (1, 2, 3):
         raise ValueError("sql refused update sources")
     kinds: list[str] = []
     rest = bare
@@ -2219,17 +2220,34 @@ def _guard_draft_sql(script: str, entity_inserts: int) -> None:
         set_clause = statement.split("where", 1)[0]
         if set_clause.count("set ") != 1:
             raise ValueError("sql refused update sources")
-        if "set title =" in set_clause and "publication_date" not in set_clause:
+        if (
+            "set title =" in set_clause
+            and "publication_date" not in set_clause
+            and "publisher" not in set_clause
+        ):
             kinds.append("title")
-        elif "set publication_date =" in set_clause and "title" not in set_clause:
+        elif (
+            "set publication_date =" in set_clause
+            and "title" not in set_clause
+            and "publisher" not in set_clause
+        ):
             kinds.append("publication_date")
+        elif (
+            "set publisher =" in set_clause
+            and "title" not in set_clause
+            and "publication_date" not in set_clause
+        ):
+            kinds.append("publisher")
         else:
             raise ValueError("sql refused update sources")
     if kinds.count("title") != 1:
         raise ValueError("sql refused update sources")
-    if count == 1 and kinds != ["title"]:
+    if kinds.count("publication_date") > 1 or kinds.count("publisher") > 1:
         raise ValueError("sql refused update sources")
-    if count == 2 and sorted(kinds) != ["publication_date", "title"]:
+    allowed = {"title", "publication_date", "publisher"}
+    if set(kinds) - allowed:
+        raise ValueError("sql refused update sources")
+    if "title" not in kinds:
         raise ValueError("sql refused update sources")
     without_updates = bare
     for _index in range(count):
@@ -2412,6 +2430,18 @@ def render_draft_sql(
                 "  and review_status = 'draft'",
                 "  and last_verified_at is null",
                 "  and (publication_date is null or btrim(publication_date) = '');",
+            ]
+        )
+    inferred_publisher = infer_publisher(source.url)
+    if inferred_publisher is not None:
+        lines.extend(
+            [
+                "update sources",
+                f"set publisher = {_sql_text(inferred_publisher)}",
+                f"where id = {_sql_uuid(source.id)}",
+                "  and review_status = 'draft'",
+                "  and last_verified_at is null",
+                "  and (publisher is null or btrim(publisher) = '');",
             ]
         )
     lines.append("do $$ begin")
@@ -2734,6 +2764,8 @@ def categorize_source(
         kept_drafts: list[DraftClaim] = []
         entity_a_ids: list[str] = []
         entity_b_ids: list[str] = []
+        self_link_skipped = 0
+        missing_endpoint_skipped = 0
         for draft in drafts:
             try:
                 a_id = party_id(
@@ -2745,9 +2777,31 @@ def categorize_source(
             except TopicPartyBlocked as blocked:
                 near_rows.append((blocked.survivor_id, blocked.proposed, blocked.reason))
                 continue
+            # Surface names can differ and still resolve to one UUID (aliases).
+            # A self-link violates claims.from_entity_id <> to_entity_id and
+            # would abort the insert transaction; skip the claim instead.
+            if not a_id or not b_id or not UUID_RE.fullmatch(a_id) or not UUID_RE.fullmatch(b_id):
+                missing_endpoint_skipped += 1
+                print(
+                    f"claim-skipped source={source.id} reason=missing-endpoint "
+                    f"entity_a={draft.entity_a_name!r} entity_b={draft.entity_b_name!r} "
+                    f"from_entity_id={a_id!r} to_entity_id={b_id!r}",
+                    file=sys.stderr,
+                )
+                continue
+            if a_id == b_id:
+                self_link_skipped += 1
+                print(
+                    f"claim-skipped source={source.id} reason=self-link "
+                    f"entity_a={draft.entity_a_name!r} entity_b={draft.entity_b_name!r} "
+                    f"entity_id={a_id}",
+                    file=sys.stderr,
+                )
+                continue
             kept_drafts.append(draft)
             entity_a_ids.append(a_id)
             entity_b_ids.append(b_id)
+        dropped = dropped + self_link_skipped + missing_endpoint_skipped
         referenced_entity_ids = set(entity_a_ids) | set(entity_b_ids)
         for orphan_id in [key for key in insert_plans if key not in referenced_entity_ids]:
             del insert_plans[orphan_id]
@@ -2761,10 +2815,16 @@ def categorize_source(
                 if row not in seen_stub_near:
                     seen_stub_near.add(row)
                     deduped_near.append(row)
+            if self_link_skipped and not near_rows:
+                skip_reason = "self-link"
+            elif missing_endpoint_skipped and not near_rows:
+                skip_reason = "missing-endpoint"
+            else:
+                skip_reason = "topic-stub"
             return _result(
                 source.id,
                 "skipped",
-                reason="topic-stub",
+                reason=skip_reason,
                 processor=processor,
                 processors=tuple(called),
                 sql=render_match_sql(source, deduped_near) if deduped_near else None,
