@@ -7,7 +7,7 @@ import io
 import json
 import sys
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
@@ -17,19 +17,25 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from theme_config import load_theme_config  # noqa: E402
 from weekly_digest import (  # noqa: E402
+    AI_CLAIM_BODY_LIMIT,
+    AI_INPUT_MAX_CHARS,
     ClaimRow,
     DigestPayload,
     EntityBrief,
     HttpResponse,
     IngestRunRow,
     SourceBrief,
+    ai_summary_schema,
     attach_ai_summary,
     build_ai_task_body,
     build_resend_payload,
     digest_subject,
     fetch_ai_bullets,
+    filter_claims_by_publication_date,
+    format_aggregate_summary,
     group_claims_by_theme,
     parse_claims,
+    parse_exact_publication_date,
     parse_ingest_runs,
     parse_recipients,
     render_html,
@@ -83,6 +89,9 @@ def _claim(
     body: str = "A short body about the claim.",
     topic: str | None = "MiCA",
     url: str | None = "https://www.esma.europa.eu/example",
+    from_name: str = "ESMA",
+    to_name: str = "MiCA",
+    source_publication_dates: tuple[str, ...] | None = None,
 ) -> ClaimRow:
     source = _source(
         publisher=publisher,
@@ -90,6 +99,9 @@ def _claim(
         topic=topic,
         url=url,
     )
+    dates = source_publication_dates
+    if dates is None:
+        dates = (publication_date,) if isinstance(publication_date, str) and publication_date else ()
     claim = ClaimRow(
         id=claim_id,
         relation_label="reports on",
@@ -98,15 +110,16 @@ def _claim(
         created_at=created_at,
         last_verified_at=None,
         review_status="draft",
-        from_entity=_entity(review_status=from_status),
+        from_entity=_entity(name=from_name, review_status=from_status),
         to_entity=_entity(
             entity_id="cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-            name="MiCA",
+            name=to_name,
             kind="Regulation",
             review_status=to_status,
         ),
         primary_source=source,
         theme_label=theme,
+        source_publication_dates=dates,
     )
     return ClaimRow(
         id=claim.id,
@@ -121,6 +134,7 @@ def _claim(
         primary_source=claim.primary_source,
         theme_label=claim.theme_label,
         triage=triage_flags(claim),
+        source_publication_dates=claim.source_publication_dates,
     )
 
 
@@ -130,6 +144,8 @@ def _payload(
     mode: str = "editorial",
     ai_bullets: tuple[str, ...] = (),
     draft_backlog: int = 12,
+    claims_excluded_date: int = 0,
+    ai_skipped_reason: str | None = None,
 ) -> DigestPayload:
     rows = claims if claims is not None else [_claim()]
     groups = group_claims_by_theme(rows)
@@ -157,6 +173,8 @@ def _payload(
         theme_groups=groups,
         draft_backlog=draft_backlog,
         ai_bullets=ai_bullets,
+        ai_skipped_reason=ai_skipped_reason,
+        claims_excluded_date=claims_excluded_date,
     )
 
 
@@ -424,7 +442,7 @@ class AiSummaryTests(unittest.TestCase):
             [_claim()], api_key="test-key", exchange=exchange
         )
         self.assertEqual(bullets, ())
-        self.assertEqual(reason, "task-http-500")
+        self.assertEqual(reason, "task-http-500:boom")
 
         payload = attach_ai_summary(
             _payload([_claim()]),
@@ -432,7 +450,7 @@ class AiSummaryTests(unittest.TestCase):
             exchange=exchange,
         )
         self.assertEqual(payload.ai_bullets, ())
-        self.assertEqual(payload.ai_skipped_reason, "task-http-500")
+        self.assertEqual(payload.ai_skipped_reason, "task-http-500:boom")
         html_body = render_html(payload)
         self.assertNotIn("What matters this week", html_body)
 
@@ -495,6 +513,263 @@ class AiWarningTests(unittest.TestCase):
             )
         self.assertEqual(payload.ai_bullets, ())
         self.assertNotIn("super-secret", buf.getvalue())
+
+
+class AggregateStdoutTests(unittest.TestCase):
+    def test_aggregate_summary_has_counts_only(self) -> None:
+        claim = _claim(
+            body="SECRET_BODY_SHOULD_NOT_LEAK",
+            from_name="Bank for International Settlements",
+            to_name="Project Agora",
+            url="https://www.bis.org/secret-draft",
+        )
+        payload = _payload(
+            [claim],
+            claims_excluded_date=3,
+            ai_skipped_reason="task-http-422:bad schema",
+        )
+        summary = format_aggregate_summary(
+            payload,
+            subject="EU-DLT Weekly · 1 new claim across 1 theme (Mar 26)",
+            dry_run=True,
+            sent=False,
+        )
+        self.assertIn("mode=editorial", summary)
+        self.assertIn("days=7", summary)
+        self.assertIn("window=2026-03-20..2026-03-26", summary)
+        self.assertIn("claims_included=1", summary)
+        self.assertIn("claims_excluded_date=3", summary)
+        self.assertIn("themes=1", summary)
+        self.assertIn("runs=1", summary)
+        self.assertIn("ai_status=omitted:task-http-422:bad schema", summary)
+        self.assertIn("dry_run=true", summary)
+        self.assertIn("sent=false", summary)
+        for forbidden in (
+            "SECRET_BODY_SHOULD_NOT_LEAK",
+            "Bank for International Settlements",
+            "Project Agora",
+            "https://www.bis.org/secret-draft",
+            "/drafts/",
+            "triage:",
+            "A short body",
+        ):
+            self.assertNotIn(forbidden, summary)
+
+    def test_dry_run_main_prints_aggregates_only(self) -> None:
+        claim = _claim(
+            body="LEAKED_DRAFT_BODY",
+            from_name="Swiss National Bank",
+            to_name="Swiss Financial Ledger",
+            url="https://www.snb.ch/draft-only",
+        )
+        payload = _payload([claim], claims_excluded_date=2)
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            print(
+                format_aggregate_summary(
+                    payload,
+                    subject="EU-DLT Weekly · 1 new claim across 1 theme (Mar 26)",
+                    dry_run=True,
+                    sent=False,
+                )
+            )
+        out = stdout.getvalue()
+        self.assertIn("claims_included=1", out)
+        self.assertIn("claims_excluded_date=2", out)
+        self.assertNotIn("LEAKED_DRAFT_BODY", out)
+        self.assertNotIn("Swiss National Bank", out)
+        self.assertNotIn("https://www.snb.ch/draft-only", out)
+        self.assertNotIn("/drafts/", out)
+
+    def test_run_health_shows_excluded_count(self) -> None:
+        payload = _payload([_claim()], claims_excluded_date=5)
+        text = render_plain_text(payload)
+        html_body = render_html(payload)
+        self.assertIn("excluded_undated_or_old=5", text)
+        self.assertIn("Excluded", html_body)
+        self.assertIn(">5</div>Excluded", html_body)
+
+
+class PublicationDateFilterTests(unittest.TestCase):
+    def test_parse_exact_publication_date(self) -> None:
+        self.assertEqual(parse_exact_publication_date("2026-03-20"), date(2026, 3, 20))
+        self.assertIsNone(parse_exact_publication_date(None))
+        self.assertIsNone(parse_exact_publication_date(""))
+        self.assertIsNone(parse_exact_publication_date("2026"))
+        self.assertIsNone(parse_exact_publication_date("2026-03"))
+        self.assertIsNone(parse_exact_publication_date("2026-13-40"))
+        self.assertIsNone(parse_exact_publication_date("March 20, 2026"))
+
+    def test_keeps_in_window_exact_dates(self) -> None:
+        run_date = date(2026, 3, 26)
+        kept_claim = _claim(
+            claim_id="keep",
+            publication_date="2026-03-20",
+            created_at="2026-03-26T10:00:00+00:00",
+        )
+        kept, excluded = filter_claims_by_publication_date(
+            [kept_claim], run_date=run_date, days=7
+        )
+        self.assertEqual([c.id for c in kept], ["keep"])
+        self.assertEqual(excluded, 0)
+
+    def test_excludes_undated_year_month_old_and_future(self) -> None:
+        run_date = date(2026, 3, 26)
+        claims = [
+            _claim(
+                claim_id="undated",
+                publication_date=None,
+                created_at="2026-03-26T10:00:00+00:00",
+                source_publication_dates=(),
+            ),
+            _claim(
+                claim_id="year-only",
+                publication_date="2026",
+                created_at="2026-03-26T10:00:00+00:00",
+                source_publication_dates=("2026",),
+            ),
+            _claim(
+                claim_id="month-only",
+                publication_date="2026-03",
+                created_at="2026-03-26T10:00:00+00:00",
+                source_publication_dates=("2026-03",),
+            ),
+            _claim(
+                claim_id="old",
+                publication_date="2026-03-18",
+                created_at="2026-03-26T10:00:00+00:00",
+                source_publication_dates=("2026-03-18",),
+            ),
+            _claim(
+                claim_id="future",
+                publication_date="2026-03-27",
+                created_at="2026-03-26T10:00:00+00:00",
+                source_publication_dates=("2026-03-27",),
+            ),
+            _claim(
+                claim_id="ok",
+                publication_date="2026-03-19",
+                created_at="2026-03-26T10:00:00+00:00",
+                source_publication_dates=("2026-03-19",),
+            ),
+        ]
+        kept, excluded = filter_claims_by_publication_date(
+            claims, run_date=run_date, days=7
+        )
+        self.assertEqual([c.id for c in kept], ["ok"])
+        self.assertEqual(excluded, 5)
+
+    def test_uses_newest_valid_linked_source_date(self) -> None:
+        run_date = date(2026, 3, 26)
+        # Primary source is undated / old, but another linked source is in-window.
+        claim = _claim(
+            claim_id="multi",
+            publication_date=None,
+            created_at="2026-03-26T12:00:00+00:00",
+            source_publication_dates=("2020-01-01", "2026-03", "2026-03-25", "2026"),
+        )
+        kept, excluded = filter_claims_by_publication_date(
+            [claim], run_date=run_date, days=7
+        )
+        self.assertEqual([c.id for c in kept], ["multi"])
+        self.assertEqual(excluded, 0)
+
+    def test_never_falls_back_to_created_at(self) -> None:
+        run_date = date(2026, 3, 26)
+        claim = _claim(
+            claim_id="created-today",
+            publication_date=None,
+            created_at="2026-03-26T23:59:59+00:00",
+            relationship_date="2026-03-26",
+            source_publication_dates=(),
+        )
+        kept, excluded = filter_claims_by_publication_date(
+            [claim], run_date=run_date, days=7
+        )
+        self.assertEqual(kept, [])
+        self.assertEqual(excluded, 1)
+
+    def test_boundary_inclusive(self) -> None:
+        run_date = date(2026, 3, 26)
+        edge_old = _claim(
+            claim_id="edge-start",
+            publication_date="2026-03-19",
+            source_publication_dates=("2026-03-19",),
+        )
+        edge_new = _claim(
+            claim_id="edge-end",
+            publication_date="2026-03-26",
+            source_publication_dates=("2026-03-26",),
+        )
+        kept, excluded = filter_claims_by_publication_date(
+            [edge_old, edge_new], run_date=run_date, days=7
+        )
+        self.assertEqual(sorted(c.id for c in kept), ["edge-end", "edge-start"])
+        self.assertEqual(excluded, 0)
+
+
+class AiSchemaAndErrorTests(unittest.TestCase):
+    def test_schema_matches_categorize_shape_without_minmax(self) -> None:
+        schema = ai_summary_schema()
+        self.assertEqual(schema["type"], "json")
+        self.assertIn("json_schema", schema)
+        bullets = schema["json_schema"]["properties"]["bullets"]
+        self.assertEqual(bullets["type"], "array")
+        self.assertNotIn("minItems", bullets)
+        self.assertNotIn("maxItems", bullets)
+        self.assertEqual(schema["json_schema"]["additionalProperties"], False)
+
+        body = build_ai_task_body([_claim()])
+        self.assertEqual(body["processor"], "base")
+        self.assertEqual(body["task_spec"]["output_schema"], schema)
+        self.assertNotIn("minItems", json.dumps(body))
+        self.assertNotIn("maxItems", json.dumps(body))
+
+    def test_caps_oversized_ai_input(self) -> None:
+        huge = "x" * 500
+        claims = [
+            _claim(
+                claim_id=f"id-{i}",
+                body=huge,
+                from_name=f"EntityFrom{i}",
+                to_name=f"EntityTo{i}",
+            )
+            for i in range(80)
+        ]
+        body = build_ai_task_body(claims)
+        self.assertLessEqual(len(body["input"]), AI_INPUT_MAX_CHARS)
+        # Each claim body excerpt is capped before the overall budget.
+        self.assertNotIn(huge, body["input"])
+        self.assertTrue(any(len(part) <= AI_CLAIM_BODY_LIMIT + 20 for part in body["input"].split("\n")))
+
+    def test_logs_redacted_422_detail_without_secrets(self) -> None:
+        def exchange(request, timeout):  # noqa: ANN001
+            return HttpResponse(
+                422,
+                json.dumps(
+                    {
+                        "error": {
+                            "message": (
+                                "Invalid schema: minItems is not supported. "
+                                "api_key=super-secret-key"
+                            )
+                        }
+                    }
+                ).encode("utf-8"),
+            )
+
+        with patch.dict("os.environ", {"PARALLEL_API_KEY": "super-secret-key"}):
+            bullets, reason = fetch_ai_bullets(
+                [_claim()], api_key="super-secret-key", exchange=exchange
+            )
+        self.assertEqual(bullets, ())
+        self.assertIsNotNone(reason)
+        assert reason is not None
+        self.assertTrue(reason.startswith("task-http-422:"))
+        self.assertIn("Invalid schema", reason)
+        self.assertNotIn("super-secret-key", reason)
+        self.assertLessEqual(len(reason), 400)
 
 
 if __name__ == "__main__":

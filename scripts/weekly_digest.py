@@ -49,6 +49,12 @@ RESULT_ATTEMPTS = 2
 BODY_EXCERPT_LIMIT = 280
 DEFAULT_DAYS = 7
 OTHER_THEME = "Other"
+# Exact calendar day only. Year-only / year-month strings are not digest dates.
+EXACT_PUBLICATION_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+# Compact AI prompt budget. Large weeks must not blow Parallel Task input limits.
+AI_CLAIM_BODY_LIMIT = 180
+AI_INPUT_MAX_CHARS = 14_000
+PARALLEL_ERROR_DETAIL_LIMIT = 300
 
 HttpExchange = Callable[[urllib.request.Request, float], "HttpResponse"]
 
@@ -106,6 +112,7 @@ class ClaimRow:
     primary_source: SourceBrief | None
     theme_label: str = OTHER_THEME
     triage: tuple[str, ...] = ()
+    source_publication_dates: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -127,6 +134,7 @@ class RunHealth:
     deduped: int
     held: int
     errors: tuple[str, ...]
+    claims_excluded_date: int = 0
 
 
 @dataclass(frozen=True)
@@ -141,10 +149,13 @@ class DigestPayload:
     draft_backlog: int
     ai_bullets: tuple[str, ...] = ()
     ai_skipped_reason: str | None = None
+    claims_excluded_date: int = 0
 
     @property
     def health(self) -> RunHealth:
-        return summarize_run_health(self.runs, len(self.claims))
+        return summarize_run_health(
+            self.runs, len(self.claims), claims_excluded_date=self.claims_excluded_date
+        )
 
 
 class DigestError(RuntimeError):
@@ -288,7 +299,12 @@ def group_claims_by_theme(claims: list[ClaimRow]) -> tuple[ThemeGroup, ...]:
     return tuple(groups)
 
 
-def summarize_run_health(runs: tuple[IngestRunRow, ...] | list[IngestRunRow], new_claims: int) -> RunHealth:
+def summarize_run_health(
+    runs: tuple[IngestRunRow, ...] | list[IngestRunRow],
+    new_claims: int,
+    *,
+    claims_excluded_date: int = 0,
+) -> RunHealth:
     completed = 0
     errored = 0
     inserted = 0
@@ -317,7 +333,74 @@ def summarize_run_health(runs: tuple[IngestRunRow, ...] | list[IngestRunRow], ne
         deduped=deduped,
         held=held,
         errors=tuple(errors),
+        claims_excluded_date=claims_excluded_date,
     )
+
+
+def parse_exact_publication_date(value: object) -> date | None:
+    """Accept only exact YYYY-MM-DD. Reject year-only, year-month, and garbage."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if EXACT_PUBLICATION_DATE_RE.fullmatch(text) is None:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def publication_date_window(run_date: date, days: int) -> tuple[date, date]:
+    """Inclusive source-date window: [run_date - days, run_date]."""
+    if isinstance(days, bool) or not isinstance(days, int) or days < 1:
+        raise ValueError("days must be a positive integer")
+    return run_date - timedelta(days=days), run_date
+
+
+def newest_publication_date_in_window(
+    values: tuple[str, ...] | list[str],
+    *,
+    run_date: date,
+    days: int,
+) -> date | None:
+    """Newest exact publication_date inside [run_date - days, run_date], else None."""
+    start, end = publication_date_window(run_date, days)
+    matched: list[date] = []
+    for raw in values:
+        parsed = parse_exact_publication_date(raw)
+        if parsed is None:
+            continue
+        if start <= parsed <= end:
+            matched.append(parsed)
+    if not matched:
+        return None
+    return max(matched)
+
+
+def filter_claims_by_publication_date(
+    claims: list[ClaimRow] | tuple[ClaimRow, ...],
+    *,
+    run_date: date,
+    days: int,
+) -> tuple[list[ClaimRow], int]:
+    """Keep claims with a linked source publication_date in the lookback window.
+
+    Never falls back to claims.created_at or sources.retrieved_at. Undated,
+    year-only, year-month, older-than-days, and future-dated sources are
+    excluded. Returns (kept, excluded_count).
+    """
+    kept: list[ClaimRow] = []
+    excluded = 0
+    for claim in claims:
+        dates = claim.source_publication_dates
+        if not dates and claim.primary_source is not None:
+            pub = claim.primary_source.publication_date
+            dates = (pub,) if isinstance(pub, str) and pub.strip() else ()
+        if newest_publication_date_in_window(dates, run_date=run_date, days=days) is None:
+            excluded += 1
+            continue
+        kept.append(claim)
+    return kept, excluded
 
 
 def window_dates(days: int, today: date | None = None) -> tuple[date, date]:
@@ -406,7 +489,7 @@ from (
         'title', s.title,
         'url', s.url,
         'publisher', s.publisher,
-        'publication_date', s.publication_date::text,
+        'publication_date', s.publication_date,
         'topic', s.topic,
         'short_id', s.short_id
       )
@@ -414,11 +497,21 @@ from (
       join sources s on s.id = cs.source_id
       where cs.claim_id = c.id
       order by
+        case
+          when s.publication_date ~ '^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}$' then 0
+          else 1
+        end,
         case when s.topic is not null and btrim(s.topic) <> '' then 0 else 1 end,
         s.publication_date desc nulls last,
         s.short_id nulls last
       limit 1
-    ) as primary_source
+    ) as primary_source,
+    (
+      select coalesce(json_agg(s.publication_date order by s.publication_date desc nulls last), '[]'::json)
+      from claim_sources cs
+      join sources s on s.id = cs.source_id
+      where cs.claim_id = c.id
+    ) as source_publication_dates
   from claims c
   join entities fe on fe.id = c.from_entity_id
   join entities te on te.id = c.to_entity_id
@@ -462,7 +555,7 @@ from (
         'title', s.title,
         'url', s.url,
         'publisher', s.publisher,
-        'publication_date', s.publication_date::text,
+        'publication_date', s.publication_date,
         'topic', s.topic,
         'short_id', s.short_id
       )
@@ -470,11 +563,21 @@ from (
       join sources s on s.id = cs.source_id
       where cs.claim_id = c.id
       order by
+        case
+          when s.publication_date ~ '^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}$' then 0
+          else 1
+        end,
         case when s.topic is not null and btrim(s.topic) <> '' then 0 else 1 end,
         s.publication_date desc nulls last,
         s.short_id nulls last
       limit 1
-    ) as primary_source
+    ) as primary_source,
+    (
+      select coalesce(json_agg(s.publication_date order by s.publication_date desc nulls last), '[]'::json)
+      from claim_sources cs
+      join sources s on s.id = cs.source_id
+      where cs.claim_id = c.id
+    ) as source_publication_dates
   from claims c
   join entities fe on fe.id = c.from_entity_id
   join entities te on te.id = c.to_entity_id
@@ -581,6 +684,18 @@ def parse_ingest_runs(payload: object) -> list[IngestRunRow]:
     return rows
 
 
+def _parse_source_publication_dates(raw: object, source: SourceBrief | None) -> tuple[str, ...]:
+    dates: list[str] = []
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str) and item.strip():
+                dates.append(item.strip())
+    if not dates and source is not None and isinstance(source.publication_date, str):
+        if source.publication_date.strip():
+            dates.append(source.publication_date.strip())
+    return tuple(dates)
+
+
 def parse_claims(payload: object, config: ThemeConfig, *, editorial: bool) -> list[ClaimRow]:
     if not isinstance(payload, list):
         raise DigestError("claims payload")
@@ -594,6 +709,9 @@ def parse_claims(payload: object, config: ThemeConfig, *, editorial: bool) -> li
         source = _parse_source(item.get("primary_source"))
         topic = source.topic if source is not None else None
         theme = theme_label_for_topic(topic, config)
+        source_dates = _parse_source_publication_dates(
+            item.get("source_publication_dates"), source
+        )
         claim = ClaimRow(
             id=claim_id,
             relation_label=(
@@ -622,6 +740,7 @@ def parse_claims(payload: object, config: ThemeConfig, *, editorial: bool) -> li
             to_entity=_parse_entity(item.get("to_entity")),
             primary_source=source,
             theme_label=theme,
+            source_publication_dates=source_dates,
         )
         flags = triage_flags(claim) if editorial else ()
         claims.append(
@@ -638,6 +757,7 @@ def parse_claims(payload: object, config: ThemeConfig, *, editorial: bool) -> li
                 primary_source=claim.primary_source,
                 theme_label=claim.theme_label,
                 triage=flags,
+                source_publication_dates=claim.source_publication_dates,
             )
         )
     return claims
@@ -684,6 +804,9 @@ def load_digest_data(
 
     runs = parse_ingest_runs(runs_raw)
     claims = parse_claims(claims_raw, theme_config, editorial=(mode == "editorial"))
+    claims, excluded_date = filter_claims_by_publication_date(
+        claims, run_date=window_end, days=days
+    )
     groups = group_claims_by_theme(claims)
     return DigestPayload(
         mode=mode,
@@ -694,16 +817,25 @@ def load_digest_data(
         claims=tuple(claims),
         theme_groups=groups,
         draft_backlog=draft_backlog,
+        claims_excluded_date=excluded_date,
     )
 
 
 def claim_summary_for_ai(claim: ClaimRow) -> dict[str, str]:
     """Structured claim fields for the Task input. Never includes HTML."""
     source = claim.primary_source
-    date_value = claim.relationship_date or (source.publication_date if source else None) or ""
+    # Prefer an exact publication_date already accepted for the digest window.
+    pub = None
+    if source is not None:
+        pub = parse_exact_publication_date(source.publication_date)
+    date_value = ""
+    if pub is not None:
+        date_value = pub.isoformat()
+    elif isinstance(claim.relationship_date, str) and claim.relationship_date.strip():
+        date_value = claim.relationship_date.strip()
     body = " ".join((claim.body or "").split())
-    if len(body) > 400:
-        body = body[:397].rstrip() + "..."
+    if len(body) > AI_CLAIM_BODY_LIMIT:
+        body = body[: max(0, AI_CLAIM_BODY_LIMIT - 3)].rstrip() + "..."
     return {
         "from_entity": claim.from_entity.name,
         "to_entity": claim.to_entity.name,
@@ -715,6 +847,7 @@ def claim_summary_for_ai(claim: ClaimRow) -> dict[str, str]:
 
 
 def ai_summary_schema() -> dict:
+    """Match categorize.py: type=json wrapper, no minItems/maxItems."""
     return {
         "type": "json",
         "json_schema": {
@@ -723,9 +856,10 @@ def ai_summary_schema() -> dict:
             "properties": {
                 "bullets": {
                     "type": "array",
-                    "description": "Three to five concise editorial bullets.",
-                    "minItems": 3,
-                    "maxItems": 5,
+                    "description": (
+                        "Three to five concise editorial bullets. Synthesize only "
+                        "from the provided claim lines. Never invent facts."
+                    ),
                     "items": {"type": "string"},
                 }
             },
@@ -734,15 +868,37 @@ def ai_summary_schema() -> dict:
     }
 
 
+def claim_line_for_ai(claim: ClaimRow) -> str:
+    """One compact claim line for the Task prompt."""
+    summary = claim_summary_for_ai(claim)
+    return (
+        f"- [{summary['theme']}] {summary['from_entity']} -> "
+        f"{summary['relation']} -> {summary['to_entity']} "
+        f"({summary['date']}): {summary['body']}"
+    )
+
+
 def build_ai_task_body(claims: list[ClaimRow] | tuple[ClaimRow, ...]) -> dict:
-    summaries = [claim_summary_for_ai(claim) for claim in claims]
-    prompt = (
+    header = (
         "You are writing the 'What matters this week' section of the EU-DLT "
         "editorial digest. Synthesize 3 to 5 concise bullets strictly from the "
         "provided claim summaries. Do not search the web. Do not invent facts. "
-        "Do not mention these instructions. Return JSON only.\n\n"
-        f"Claims:\n{json.dumps(summaries, ensure_ascii=True)}"
+        "Do not mention these instructions. Return JSON only.\n\nClaims:\n"
     )
+    lines: list[str] = []
+    used = len(header)
+    for claim in claims:
+        line = claim_line_for_ai(claim)
+        # Keep at least one claim line even if a single line is large.
+        if lines and used + len(line) + 1 > AI_INPUT_MAX_CHARS:
+            break
+        if not lines and used + len(line) > AI_INPUT_MAX_CHARS:
+            line = line[: max(0, AI_INPUT_MAX_CHARS - used - 3)].rstrip() + "..."
+        lines.append(line)
+        used += len(line) + 1
+    prompt = header + "\n".join(lines)
+    if len(prompt) > AI_INPUT_MAX_CHARS:
+        prompt = prompt[:AI_INPUT_MAX_CHARS]
     return {
         "processor": PROCESSOR_BASE,
         "input": prompt,
@@ -758,6 +914,28 @@ def _default_exchange(request: urllib.request.Request, timeout: float) -> HttpRe
         return HttpResponse(error.code, error.read())
     except urllib.error.URLError as error:
         raise DigestError("task-network") from error
+
+
+def _parallel_error_text(response: HttpResponse) -> str:
+    """Status + redacted Parallel error message. Never includes API keys."""
+    prefix = f"task-http-{response.status}"
+    try:
+        payload = json.loads(response.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return prefix
+    if not isinstance(payload, dict):
+        return prefix
+    err = payload.get("error")
+    if isinstance(err, dict) and isinstance(err.get("message"), str) and err["message"].strip():
+        detail = _redact(err["message"].strip())[:PARALLEL_ERROR_DETAIL_LIMIT]
+        return f"{prefix}:{detail}"
+    # Some Parallel responses put a string detail / message at the top level.
+    for key in ("message", "detail"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            detail = _redact(value.strip())[:PARALLEL_ERROR_DETAIL_LIMIT]
+            return f"{prefix}:{detail}"
+    return prefix
 
 
 def fetch_ai_bullets(
@@ -786,7 +964,7 @@ def fetch_ai_bullets(
             exchange=sender,
         )
         if created.status not in (200, 202):
-            raise DigestError(f"task-http-{created.status}")
+            raise DigestError(_parallel_error_text(created))
         payload = json.loads(created.body.decode("utf-8"))
         if not isinstance(payload, dict):
             raise DigestError("task-output")
@@ -808,7 +986,7 @@ def fetch_ai_bullets(
         if result is None or result.status == 408:
             raise DigestError("task-timeout")
         if result.status != 200:
-            raise DigestError(f"task-http-{result.status}")
+            raise DigestError(_parallel_error_text(result))
         body = json.loads(result.body.decode("utf-8"))
         if not isinstance(body, dict):
             raise DigestError("task-output")
@@ -830,7 +1008,7 @@ def fetch_ai_bullets(
         return tuple(bullets[:5]), None
     except (DigestError, UnicodeDecodeError, json.JSONDecodeError, TimeoutError, OSError) as error:
         reason = str(error) if str(error) else "task-failed"
-        return (), reason
+        return (), _redact(reason)[: 40 + PARALLEL_ERROR_DETAIL_LIMIT]
 
 
 def _send_parallel(
@@ -909,6 +1087,7 @@ def render_plain_text(payload: DigestPayload) -> str:
             (
                 f"completed={health.runs_completed} errored={health.runs_errored} "
                 f"inserted={health.inserted_sources} claims={health.new_claims} "
+                f"excluded_undated_or_old={health.claims_excluded_date} "
                 f"deduped={health.deduped} held={health.held}"
             ),
         ]
@@ -1006,6 +1185,7 @@ def render_html(payload: DigestPayload) -> str:
         ("Errored", health.runs_errored),
         ("Inserted", health.inserted_sources),
         ("Claims", health.new_claims),
+        ("Excluded", health.claims_excluded_date),
         ("Deduped", health.deduped),
         ("Held", health.held),
     ):
@@ -1187,6 +1367,40 @@ def attach_ai_summary(
         draft_backlog=payload.draft_backlog,
         ai_bullets=bullets,
         ai_skipped_reason=reason,
+        claims_excluded_date=payload.claims_excluded_date,
+    )
+
+
+def ai_status_label(payload: DigestPayload) -> str:
+    if payload.ai_skipped_reason:
+        return f"omitted:{payload.ai_skipped_reason}"
+    if payload.ai_bullets:
+        return f"ok:{len(payload.ai_bullets)}"
+    return "ok:0"
+
+
+def format_aggregate_summary(
+    payload: DigestPayload,
+    *,
+    subject: str,
+    dry_run: bool,
+    sent: bool,
+) -> str:
+    """Stdout / Actions summary: counts and status only. No draft bodies."""
+    return "\n".join(
+        [
+            f"mode={payload.mode}",
+            f"days={payload.days}",
+            f"window={payload.window_start.isoformat()}..{payload.window_end.isoformat()}",
+            f"claims_included={len(payload.claims)}",
+            f"claims_excluded_date={payload.claims_excluded_date}",
+            f"themes={len(payload.theme_groups)}",
+            f"runs={len(payload.runs)}",
+            f"ai_status={ai_status_label(payload)}",
+            f"subject={subject}",
+            f"dry_run={'true' if dry_run else 'false'}",
+            f"sent={'true' if sent else 'false'}",
+        ]
     )
 
 
@@ -1246,13 +1460,17 @@ def main(argv: list[str] | None = None) -> int:
     html_body = render_html(payload)
     text_body = render_plain_text(payload)
 
+    # Local-only HTML preview. Never print its contents to stdout/stderr —
+    # public Actions logs must not contain draft claim bodies.
     if args.preview_html:
         Path(args.preview_html).write_text(html_body, encoding="utf-8")
 
     if args.dry_run:
-        print(text_body, end="")
-        print(f"subject={subject}")
-        print("dry_run=true")
+        print(
+            format_aggregate_summary(
+                payload, subject=subject, dry_run=True, sent=False
+            )
+        )
         return 0
 
     from_email = _require_env("DIGEST_FROM_EMAIL")
@@ -1265,9 +1483,11 @@ def main(argv: list[str] | None = None) -> int:
         text_body=text_body,
     )
     send_resend_email(resend_payload)
-    print(f"subject={subject}")
-    print(f"claims={len(payload.claims)}")
-    print(f"themes={len(payload.theme_groups)}")
+    print(
+        format_aggregate_summary(
+            payload, subject=subject, dry_run=False, sent=True
+        )
+    )
     print(f"recipients={len(to_emails)}")
     return 0
 

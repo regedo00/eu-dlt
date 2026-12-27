@@ -72,9 +72,12 @@ jobs:
             args+=(--skip-ai)
           fi
           if [ "${DIGEST_DRY_RUN}" = "true" ]; then
-            args+=(--dry-run --preview-html digest-preview.html)
+            args+=(--dry-run)
           fi
-          python3 scripts/weekly_digest.py "${args[@]}" | tee digest-plain.txt
+          # stdout is aggregate counts only (no draft bodies, URLs, or /drafts/
+          # links). Never tee a plain-text digest or upload HTML previews —
+          # this repository is public and Actions logs/artifacts are public.
+          python3 scripts/weekly_digest.py "${args[@]}" | tee digest-summary.txt
           {
             echo "## Weekly digest"
             echo ""
@@ -84,10 +87,6 @@ jobs:
             echo "- skip_ai: \`${DIGEST_SKIP_AI:-false}\`"
             echo ""
             echo '```'
-            cat digest-plain.txt
+            cat digest-summary.txt
             echo '```'
-            if [ -f digest-preview.html ]; then
-              echo ""
-              echo "HTML preview written to \`digest-preview.html\` on the runner (dry-run)."
-            fi
           } >> "$GITHUB_STEP_SUMMARY"
