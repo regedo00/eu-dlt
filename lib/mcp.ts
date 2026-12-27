@@ -1,5 +1,12 @@
+/** Host for the public MCP subdomain (Vercel rewrite target). */
+export const MCP_HOST = "mcp.eu-dlt.com";
+
 /** Production MCP endpoint. Preview builds use this same address. */
-export const MCP_ENDPOINT = "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp";
+export const MCP_ENDPOINT = `https://${MCP_HOST}`;
+
+/** Legacy Supabase Edge Function URL. Kept as a fallback for older clients. */
+export const MCP_ENDPOINT_FALLBACK =
+  "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp";
 
 /** Same order as TOOL_NAMES in the Edge Function. Do not import that file here. */
 export const MCP_TOOLS = [

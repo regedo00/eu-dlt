@@ -214,14 +214,14 @@ Code blocks:
   {
     "mcpServers": {
       "eu-dlt": {
-        "url": "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp"
+        "url": "https://mcp.eu-dlt.com"
       }
     }
   }
   ```
   This is today's `home-mcp.tsx` snippet; reuse that constant.
 - Label `Terminal · Claude Code`. Caption: `Run /mcp in Claude Code to check that eu-dlt shows 7 tools.`
-  `claude mcp add --transport http eu-dlt https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp`
+  `claude mcp add --transport http eu-dlt https://mcp.eu-dlt.com`
   The block can show it on two lines; the Copy button copies one line.
 - Label `claude_desktop_config.json · mcp-remote`. Caption: `Restart Claude Desktop after saving.`
   ```json
@@ -229,7 +229,7 @@ Code blocks:
     "mcpServers": {
       "eu-dlt": {
         "command": "npx",
-        "args": ["-y", "mcp-remote", "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp"]
+        "args": ["-y", "mcp-remote", "https://mcp.eu-dlt.com"]
       }
     }
   }

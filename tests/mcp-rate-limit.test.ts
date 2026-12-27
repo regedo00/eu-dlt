@@ -35,7 +35,23 @@ function allowHit(): RateLimitRpcResult {
   return { data: [{ allowed: true, retry_after: 0 }], error: null };
 }
 
-test("client IP prefers Cloudflare over a spoofed X-Forwarded-For", () => {
+test("client IP prefers Vercel, then Cloudflare, then the last X-Forwarded-For", () => {
+  assert.equal(
+    clientIp(headers({
+      "x-forwarded-for": "203.0.113.5, 10.0.0.1",
+      "cf-connecting-ip": "198.51.100.4",
+      "x-vercel-forwarded-for": "198.51.100.9",
+      "x-real-ip": "192.0.2.1",
+    })),
+    "198.51.100.9",
+  );
+  assert.equal(
+    clientIp(headers({
+      "x-forwarded-for": "203.0.113.5, 10.0.0.1",
+      "x-vercel-forwarded-for": "203.0.113.8, 198.51.100.9",
+    })),
+    "198.51.100.9",
+  );
   assert.equal(
     clientIp(headers({
       "x-forwarded-for": "203.0.113.5, 10.0.0.1",

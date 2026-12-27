@@ -6,9 +6,17 @@ This is not legal advice. The database covers published claims taken from offici
 
 ## Endpoint
 
+Primary (Vercel, custom domain):
+
+`https://mcp.eu-dlt.com`
+
+Fallback (Supabase Edge Function; still deployed and supported):
+
 `https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp`
 
 Streamable HTTP, stateless, no auth. Send `Content-Type: application/json` and `Accept: application/json, text/event-stream`. Do not send an `Authorization` header. The server answers JSON (`enableJsonResponse`).
+
+The Vercel route is `app/api/mcp/route.ts`. Host-scoped rewrites send `https://mcp.eu-dlt.com/` and `https://mcp.eu-dlt.com/mcp` to `/api/mcp`. Other paths on that host redirect to `https://www.eu-dlt.com`. Shared pure TypeScript lives in `lib/mcp-server/` and is re-exported from `supabase/functions/_shared/` so the Edge Function stays a working fallback.
 
 ## Tools
 
@@ -66,28 +74,40 @@ Strings are capped (body 1500, locator 600, title 300, other strings 400) and a 
 
 ## Deploy
 
+### Vercel (primary)
+
+Deployed with the Next.js app. Set these Vercel environment variables (same project as www.eu-dlt.com):
+
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — already required by the site; the MCP route uses only the public/anon client.
+- `MCP_RATE_LIMIT_SALT` — required for rate limiting (see below).
+- Optional: `MCP_RATE_LIMIT_PER_MINUTE` (default 60) and `MCP_RATE_LIMIT_PER_DAY` (default 2,000).
+
+Point the `mcp.eu-dlt.com` domain at the Vercel project. Host rewrites in `next.config.ts` map `/` and `/mcp` on that host to `/api/mcp`.
+
+### Supabase Edge Function (fallback)
+
 Edoardo deploys by hand. There is no GitHub Actions deploy job and no repository secret to add.
 
 1. Install the [Supabase CLI](https://supabase.com/docs/guides/cli) and log in.
 2. From the repo root: `supabase link --project-ref vloqxukjxkzetyzjznup`
 3. `supabase functions deploy mcp --no-verify-jwt`
 
-`supabase/config.toml` already sets `verify_jwt = false` for this function. The flag is belt and braces. Redeploy after every merge that touches `supabase/functions`.
+`supabase/config.toml` already sets `verify_jwt = false` for this function. The flag is belt and braces. Redeploy after every merge that touches `supabase/functions` or the shared modules under `lib/mcp-server/` (re-exported from `supabase/functions/_shared/`).
 
 `SUPABASE_URL` and `SUPABASE_ANON_KEY` are provided to the function by Supabase. The rate limit needs one custom secret, `MCP_RATE_LIMIT_SALT`. It is a Supabase Edge Functions secret, not a GitHub repository secret. Set it in the dashboard (Edge Functions → Secrets) or with the CLI: `supabase secrets set MCP_RATE_LIMIT_SALT="$(openssl rand -hex 32)"`, which generates a long random value without printing it. Do not commit the value or paste it anywhere public. The function stores a client IP only as the SHA-256 of the salt followed by the IP, so the salt also keeps stored hashes from being matched to IPs by hashing candidate addresses.
 
 **If `MCP_RATE_LIMIT_SALT` is missing or blank, the function fails open.** Every request is allowed, rate limiting is off, and `public.mcp_rate_hit` is not called. Nothing fails visibly. The only sign is one line in the function log, written once per function instance rather than on every request: `mcp: MCP_RATE_LIMIT_SALT is not set; rate limiting is off`.
 
-Changing the salt resets the per-IP counters, because every stored hash changes. Check with `supabase secrets list`, which shows names, not values. Two optional secrets, `MCP_RATE_LIMIT_PER_MINUTE` and `MCP_RATE_LIMIT_PER_DAY`, override the defaults of 60 and 2,000. Each takes a positive whole number; an invalid value falls back to the default.
+Changing the salt resets the per-IP counters, because every stored hash changes. Check with `supabase secrets list`, which shows names, not values. Two optional secrets, `MCP_RATE_LIMIT_PER_MINUTE` and `MCP_RATE_LIMIT_PER_DAY`, override the defaults of 60 and 2,000. Each takes a positive whole number; an invalid value falls back to the default. Use the same salt and limits on Vercel and Supabase so both endpoints share one counter space.
 
 ## Smoke tests
 
-The `Accept` header with both values is required. A stateless call does not use a session id. Replace nothing; this is the production URL, and the function is deployed and live.
+The `Accept` header with both values is required. A stateless call does not use a session id. Replace nothing; this is the production URL.
 
 Initialize:
 
 ```bash
-curl -sS -X POST 'https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp' \
+curl -sS -X POST 'https://mcp.eu-dlt.com' \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
@@ -98,7 +118,7 @@ Expected: one JSON object whose `result.serverInfo.name` is `eu-dlt` and whose `
 List tools:
 
 ```bash
-curl -sS -X POST 'https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp' \
+curl -sS -X POST 'https://mcp.eu-dlt.com' \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
@@ -109,7 +129,7 @@ Expected: `result.tools` has length 7 and the names in the table above.
 `list_themes`:
 
 ```bash
-curl -sS -X POST 'https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp' \
+curl -sS -X POST 'https://mcp.eu-dlt.com' \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_themes","arguments":{}}}'
@@ -120,7 +140,7 @@ Expected: `result.isError` is absent or false, `result.structuredContent.themes`
 `search_sources`:
 
 ```bash
-curl -sS -X POST 'https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp' \
+curl -sS -X POST 'https://mcp.eu-dlt.com' \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"search_sources","arguments":{"query":"pilot regime","limit":3}}}'
@@ -131,7 +151,7 @@ Expected: `result.structuredContent.limit` is 3, `sources` has at most 3 items, 
 A limit of 500:
 
 ```bash
-curl -sS -X POST 'https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp' \
+curl -sS -X POST 'https://mcp.eu-dlt.com' \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"search_sources","arguments":{"query":"pilot regime","limit":500}}}'
@@ -142,7 +162,7 @@ Expected: `result.isError` is true and `result.structuredContent.error.code` is 
 CORS preflight:
 
 ```bash
-curl -sS -D - -o /dev/null -X OPTIONS 'https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp' \
+curl -sS -D - -o /dev/null -X OPTIONS 'https://mcp.eu-dlt.com' \
   -H 'Origin: https://www.eu-dlt.com' \
   -H 'Access-Control-Request-Method: POST'
 ```
@@ -164,7 +184,7 @@ If the desktop app only accepts a local command, the fallback is the `mcp-remote
   "mcpServers": {
     "eu-dlt": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp"]
+      "args": ["-y", "mcp-remote", "https://mcp.eu-dlt.com"]
     }
   }
 }
@@ -180,7 +200,7 @@ The current menu names were not verified.
 {
   "mcpServers": {
     "eu-dlt": {
-      "url": "https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp"
+      "url": "https://mcp.eu-dlt.com"
     }
   }
 }

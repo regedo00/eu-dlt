@@ -8,6 +8,6 @@ Do not open public issues for vulnerabilities.
 
 - The web app on [https://www.eu-dlt.com](https://www.eu-dlt.com)
 - The admin console
-- The MCP endpoint (`https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp`)
+- The MCP endpoint (`https://mcp.eu-dlt.com`; legacy fallback `https://vloqxukjxkzetyzjznup.supabase.co/functions/v1/mcp`)
 
 Include the steps to reproduce and the impact. Reports get an acknowledgement.
