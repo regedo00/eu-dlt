@@ -6,6 +6,14 @@
 
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 
+import {
+  batchRejectedResponse,
+  checkRateLimit,
+  messageCost,
+  rateLimitedResponse,
+  type RateLimitEnv,
+} from "@/supabase/functions/_shared/rate_limit.ts";
+import { normalizeToolCallArguments } from "@/supabase/functions/_shared/rpc.ts";
 import { createDb, hitRateLimit, type AnonClient } from "./anon-db.ts";
 import { createMcpServer } from "./create-server.ts";
 import {
@@ -15,18 +23,12 @@ import {
   readLimited,
   respond,
 } from "./http.ts";
-import {
-  batchRejectedResponse,
-  checkRateLimit,
-  messageCost,
-  rateLimitedResponse,
-  type RateLimitEnv,
-} from "./rate_limit.ts";
-import { normalizeToolCallArguments } from "./rpc.ts";
 
 export type McpRequestDeps = {
   getClient: () => AnonClient | null;
   env: RateLimitEnv;
+  /** Prefer x-vercel-forwarded-for. Only the Vercel route should set this. */
+  trustVercelHeader?: boolean;
 };
 
 export async function handleMcpRequest(
@@ -75,6 +77,7 @@ export async function handleMcpRequest(
     headers: limited.headers,
     env: deps.env,
     cost,
+    trustVercelHeader: deps.trustVercelHeader,
     rpc: (args) => hitRateLimit(client, args),
   });
   if (decision.action === "deny") {

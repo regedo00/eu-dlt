@@ -16,7 +16,7 @@ Fallback (Supabase Edge Function; still deployed and supported):
 
 Streamable HTTP, stateless, no auth. Send `Content-Type: application/json` and `Accept: application/json, text/event-stream`. Do not send an `Authorization` header. The server answers JSON (`enableJsonResponse`).
 
-The Vercel route is `app/api/mcp/route.ts`. Host-scoped rewrites send `https://mcp.eu-dlt.com/` and `https://mcp.eu-dlt.com/mcp` to `/api/mcp`. Other paths on that host redirect to `https://www.eu-dlt.com`. Shared pure TypeScript lives in `lib/mcp-server/` and is re-exported from `supabase/functions/_shared/` so the Edge Function stays a working fallback.
+The Vercel route is `app/api/mcp/route.ts`. Host-scoped rewrites send `https://mcp.eu-dlt.com/` and `https://mcp.eu-dlt.com/mcp` to `/api/mcp`. Other paths on that host redirect to `https://www.eu-dlt.com`. Shared pure TypeScript lives in `supabase/functions/_shared/` (so `supabase functions deploy` bundles it with no path escapes). The Vercel wiring in `lib/mcp-server/` and `app/api/mcp/route.ts` imports those modules via `@/supabase/functions/_shared/...`. The Edge Function stays a working fallback.
 
 ## Tools
 
@@ -92,7 +92,7 @@ Edoardo deploys by hand. There is no GitHub Actions deploy job and no repository
 2. From the repo root: `supabase link --project-ref vloqxukjxkzetyzjznup`
 3. `supabase functions deploy mcp --no-verify-jwt`
 
-`supabase/config.toml` already sets `verify_jwt = false` for this function. The flag is belt and braces. Redeploy after every merge that touches `supabase/functions` or the shared modules under `lib/mcp-server/` (re-exported from `supabase/functions/_shared/`).
+`supabase/config.toml` already sets `verify_jwt = false` for this function. The flag is belt and braces. Redeploy after every merge that touches `supabase/functions`.
 
 `SUPABASE_URL` and `SUPABASE_ANON_KEY` are provided to the function by Supabase. The rate limit needs one custom secret, `MCP_RATE_LIMIT_SALT`. It is a Supabase Edge Functions secret, not a GitHub repository secret. Set it in the dashboard (Edge Functions → Secrets) or with the CLI: `supabase secrets set MCP_RATE_LIMIT_SALT="$(openssl rand -hex 32)"`, which generates a long random value without printing it. Do not commit the value or paste it anywhere public. The function stores a client IP only as the SHA-256 of the salt followed by the IP, so the salt also keeps stored hashes from being matched to IPs by hashing candidate addresses.
 

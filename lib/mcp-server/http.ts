@@ -3,8 +3,11 @@
  * No framework, no secrets, no network.
  */
 
-import { MAX_BODY_BYTES } from "./constants.ts";
-import { applyCacheControl, CACHE_CONTROL_NO_STORE } from "./rate_limit.ts";
+import { MAX_BODY_BYTES } from "@/supabase/functions/_shared/constants.ts";
+import {
+  applyCacheControl,
+  CACHE_CONTROL_NO_STORE,
+} from "@/supabase/functions/_shared/rate_limit.ts";
 
 export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",

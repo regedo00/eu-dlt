@@ -16,7 +16,12 @@ function getClient(): AnonClient | null {
 }
 
 async function handle(request: Request): Promise<Response> {
-  return handleMcpRequest(request, { getClient, env: rateLimitEnv });
+  return handleMcpRequest(request, {
+    getClient,
+    env: rateLimitEnv,
+    // Vercel sets x-vercel-forwarded-for; Supabase Edge Function must not trust it.
+    trustVercelHeader: true,
+  });
 }
 
 export async function GET(request: Request): Promise<Response> {

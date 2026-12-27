@@ -190,10 +190,16 @@ test("proxy skips Supabase session work for MCP host and /api/mcp", () => {
   assert.ok(mcpGuard >= 0 && sessionCall >= 0 && mcpGuard < sessionCall);
 });
 
+const vercelDeps = {
+  getClient: () => mockClient(),
+  env,
+  trustVercelHeader: true as const,
+};
+
 test("OPTIONS returns CORS preflight 204", async () => {
   const response = await handleMcpRequest(
     new Request("https://mcp.eu-dlt.com/", { method: "OPTIONS" }),
-    { getClient: () => mockClient(), env },
+    vercelDeps,
   );
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
@@ -208,7 +214,7 @@ test("initialize returns the eu-dlt server info", async () => {
       capabilities: {},
       clientInfo: { name: "test", version: "0" },
     })),
-    { getClient: () => mockClient(), env },
+    vercelDeps,
   );
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
@@ -222,7 +228,7 @@ test("initialize returns the eu-dlt server info", async () => {
 test("tools/list returns the seven public tools", async () => {
   const response = await handleMcpRequest(
     post(jsonRpc("tools/list", {})),
-    { getClient: () => mockClient(), env },
+    vercelDeps,
   );
   assert.equal(response.status, 200);
   const body = await response.json() as { result?: { tools?: Array<{ name: string }> } };
@@ -234,6 +240,7 @@ test("tools/call list_themes succeeds through the shared tools", async () => {
   const response = await handleMcpRequest(
     post(jsonRpc("tools/call", { name: "list_themes", arguments: {} })),
     {
+      ...vercelDeps,
       getClient: () =>
         mockClient({
           rows: [
@@ -249,7 +256,6 @@ test("tools/call list_themes succeeds through the shared tools", async () => {
             },
           ],
         }),
-      env,
     },
   );
   assert.equal(response.status, 200);
@@ -272,7 +278,7 @@ test("oversized bodies are rejected with 413 after streaming past the cap", asyn
       },
       body: oversized,
     }),
-    { getClient: () => mockClient(), env },
+    vercelDeps,
   );
   assert.equal(response.status, 413);
   assert.equal(response.headers.get("cache-control"), "no-store");
@@ -292,7 +298,7 @@ test("Content-Length over the cap is rejected before reading the body", async ()
       },
       body: "{}",
     }),
-    { getClient: () => mockClient(), env },
+    vercelDeps,
   );
   assert.equal(response.status, 413);
 });
@@ -303,8 +309,8 @@ test("rate-limit denials return 429 with Retry-After", async () => {
       "x-vercel-forwarded-for": "203.0.113.50",
     }),
     {
+      ...vercelDeps,
       getClient: () => mockClient({ rateHit: { allowed: false, retry_after: 42 } }),
-      env,
     },
   );
   assert.equal(response.status, 429);
@@ -314,10 +320,11 @@ test("rate-limit denials return 429 with Retry-After", async () => {
   assert.equal(body.error?.code, -32029);
 });
 
-test("the Vercel route uses the public client and force-dynamic", () => {
+test("the Vercel route uses the public client, force-dynamic, and trustVercelHeader", () => {
   const route = source("app/api/mcp/route.ts");
   assert.match(route, /export const dynamic = "force-dynamic"/);
   assert.match(route, /createPublicClient/);
+  assert.match(route, /trustVercelHeader:\s*true/);
   assert.match(route, /export async function GET/);
   assert.match(route, /export async function POST/);
   assert.match(route, /export async function DELETE/);
@@ -327,7 +334,7 @@ test("the Vercel route uses the public client and force-dynamic", () => {
   assert.equal(route.includes("Hono"), false);
 });
 
-test("_shared re-exports lib/mcp-server as the single source of truth", () => {
+test("pure shared modules live under supabase/functions/_shared for Edge deploy", () => {
   for (const name of [
     "constants",
     "db",
@@ -339,8 +346,12 @@ test("_shared re-exports lib/mcp-server as the single source of truth", () => {
     "validate",
   ]) {
     const text = source(`supabase/functions/_shared/${name}.ts`);
-    assert.match(text, new RegExp(`lib/mcp-server/${name}\\.ts`));
+    assert.equal(text.includes("../../../lib/mcp-server"), false, name);
+    assert.equal(/export \* from/.test(text), false, name);
   }
+  const wiring = source("lib/mcp-server/handle-request.ts");
+  assert.match(wiring, /@\/supabase\/functions\/_shared\/rate_limit/);
+  assert.match(wiring, /trustVercelHeader/);
   assert.match(source("docs/mcp-server.md"), /https:\/\/mcp\.eu-dlt\.com/);
   assert.match(source("docs/mcp-server.md"), /fallback/i);
   assert.match(source("docs/mcp-server.md"), /functions\/v1\/mcp/);

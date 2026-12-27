@@ -15,8 +15,8 @@ import {
   SERVER_INSTRUCTIONS,
   SERVER_NAME,
   SERVER_VERSION,
-} from "./constants.ts";
-import { limitQueries, type Db } from "./db.ts";
+} from "@/supabase/functions/_shared/constants.ts";
+import { limitQueries, type Db } from "@/supabase/functions/_shared/db.ts";
 import {
   getClaim,
   getClaimProvenance,
@@ -27,7 +27,7 @@ import {
   searchEntities,
   searchSources,
   type ToolResult,
-} from "./tools.ts";
+} from "@/supabase/functions/_shared/tools.ts";
 import {
   parseGetClaim,
   parseGetClaimProvenance,
@@ -37,7 +37,7 @@ import {
   parseSearchEntities,
   parseSearchSources,
   type ParseResult,
-} from "./validate.ts";
+} from "@/supabase/functions/_shared/validate.ts";
 
 const READ_ONLY = {
   readOnlyHint: true,

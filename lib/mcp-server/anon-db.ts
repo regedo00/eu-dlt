@@ -3,10 +3,26 @@
  * Takes a duck-typed Supabase client so Deno and Node can each construct it.
  */
 
-import { MAX_TERM_LENGTH, QUERY_TIMEOUT_MS } from "./constants.ts";
-import { assertAllowedView, assertColumn, type Db, type Filter, type Query } from "./db.ts";
-import { escapeLikeWildcards, nameOrAliasFilter, orIlikeContains } from "./search.ts";
-import type { RateLimitArgs, RateLimitRpcResult } from "./rate_limit.ts";
+import {
+  MAX_TERM_LENGTH,
+  QUERY_TIMEOUT_MS,
+} from "@/supabase/functions/_shared/constants.ts";
+import {
+  assertAllowedView,
+  assertColumn,
+  type Db,
+  type Filter,
+  type Query,
+} from "@/supabase/functions/_shared/db.ts";
+import type {
+  RateLimitArgs,
+  RateLimitRpcResult,
+} from "@/supabase/functions/_shared/rate_limit.ts";
+import {
+  escapeLikeWildcards,
+  nameOrAliasFilter,
+  orIlikeContains,
+} from "@/supabase/functions/_shared/search.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
