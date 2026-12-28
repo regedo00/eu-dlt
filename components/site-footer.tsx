@@ -23,6 +23,9 @@ export function SiteFooter() {
         <a href="/about" className="underline-offset-4 hover:underline">
           {copy.nav.about}
         </a>
+        <a href="/privacy" className="underline-offset-4 hover:underline">
+          {copy.nav.privacy}
+        </a>
         <PublicSubmissionDialog
           mode={{ kind: "source_suggestion" }}
           className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

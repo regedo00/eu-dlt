@@ -59,4 +59,40 @@ test("the about page opens with why it exists, then a short guide", () => {
   );
   assert.equal(ways[1]?.href, ISSUES_URL);
   assert.equal(ways[2]?.href, REPO_URL);
+  assert.match(page, /copy\.contactTitle/);
+  assert.ok(page.indexOf("copy.contributingTitle") < page.indexOf("copy.contactTitle"));
+  const contact = catalog.about.contactItems as { label: string; href?: string; linkLabel?: string }[];
+  assert.deepEqual(
+    contact.map((item) => item.label),
+    ["Email", "Privacy"],
+  );
+  assert.equal(contact[0]?.href, "mailto:hello@eu-dlt.com");
+  assert.equal(contact[0]?.linkLabel, "hello@eu-dlt.com.");
+  assert.equal(contact[1]?.href, "/privacy");
+});
+
+test("the privacy page matches the about layout and documents the live stack", () => {
+  const page = readFileSync(join(root, "app/(public)/privacy/page.tsx"), "utf8");
+  const catalog = JSON.parse(readFileSync(join(root, "messages/en.json"), "utf8")) as {
+    privacy: Record<string, string>;
+    seo: Record<string, string>;
+    nav: Record<string, string>;
+  };
+  assert.match(page, /publicPageMetadata/);
+  assert.match(page, /path: "\/privacy"/);
+  assert.match(page, /PRIVACY_TITLE/);
+  assert.match(page, /PRIVACY_DESCRIPTION/);
+  assert.match(page, /messages\(\)\.privacy/);
+  assert.equal(catalog.nav.privacy, "Privacy");
+  assert.equal(catalog.seo.privacyTitle, "Privacy · DLT in Europe");
+  assert.equal(catalog.privacy.updated, "Last updated: December 28, 2026");
+  assert.equal(catalog.privacy.controllerLinkHref, "mailto:hello@eu-dlt.com");
+  assert.equal(catalog.privacy.controllerLinkLabel, "email hello@eu-dlt.com.");
+  assert.match(catalog.privacy.websiteBody, /advertising trackers/);
+  assert.match(catalog.privacy.mcpBody, /salted SHA-256/);
+  assert.match(catalog.privacy.submissionsBody, /optional note/);
+  assert.equal(catalog.privacy.submissionsBody.includes("optional contact"), false);
+  assert.match(catalog.privacy.adminBody, /Supabase Auth/);
+  assert.match(catalog.privacy.infrastructureBody, /Vercel/);
+  assert.equal(catalog.privacy.rightsLinkHref, "mailto:hello@eu-dlt.com");
 });

@@ -62,11 +62,11 @@ test("robots stay closed off production and open the public site in production",
 });
 
 test("the sitemap lists the public pages and every map node", () => {
-  assert.deepEqual(sitemapEntries({ nodes: [] }), ["/", "/mcp", "/map", "/timeline", "/about"]);
+  assert.deepEqual(sitemapEntries({ nodes: [] }), ["/", "/mcp", "/map", "/timeline", "/about", "/privacy"]);
   const entries = sitemapEntries({
     nodes: [node({ id: "b", name: "B" }), node({ id: "a", name: "A" })],
   });
-  assert.deepEqual(entries, ["/", "/mcp", "/map", "/timeline", "/about", "/entity/a", "/entity/b"]);
+  assert.deepEqual(entries, ["/", "/mcp", "/map", "/timeline", "/about", "/privacy", "/entity/a", "/entity/b"]);
   assert.equal(entries.some((path) => path.startsWith("/drafts") || path.startsWith("/api")), false);
   assert.equal(publicCanonical("/"), "https://www.eu-dlt.com");
   assert.equal(publicCanonical("/map"), "https://www.eu-dlt.com/map");

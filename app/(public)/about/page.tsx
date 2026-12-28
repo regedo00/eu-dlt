@@ -75,6 +75,11 @@ export default function AboutPage() {
           </PublicSubmissionDialog>
         </div>
       </section>
+      <section className="border-t-[1.5px] border-[var(--ink)] px-4 py-8 lg:px-8">
+        <h2 className="font-display text-[clamp(32px,3.4vw,48px)] leading-none">{copy.contactTitle}</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--ink-soft)]">{copy.contactBody}</p>
+        <TextRows items={copy.contactItems} />
+      </section>
     </div>
   );
 }

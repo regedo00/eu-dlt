@@ -78,6 +78,8 @@ test("the header, footer and entity page link to the /mcp page", () => {
   assert.equal(header.includes("size-[18px]"), false);
   assert.match(footer, /href="\/mcp"/);
   assert.equal(footer.includes("/#mcp"), false);
+  assert.match(footer, /href="\/privacy"/);
+  assert.match(footer, /copy\.nav\.privacy/);
   assert.match(footer, /copy\.footer\.legal/);
   assert.match(entity, /href="\/mcp"/);
   assert.equal(entity.includes("/#mcp"), false);
