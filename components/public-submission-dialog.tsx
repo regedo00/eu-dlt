@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { Flag } from "lucide-react";
 import { useMessages } from "@/components/messages-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,7 +67,7 @@ export function PublicSubmissionDialog({
   );
 }
 
-/** The quiet "Flag" action next to a published claim. */
+/** Report an issue / suggest a correction for a published claim. */
 export function FlagClaim({ claimId, claimText, className }: { claimId: string; claimText: string; className?: string }) {
   const copy = useMessages().submissions;
   const short = claimText.length > 100 ? `${claimText.slice(0, 100).trimEnd()}…` : claimText;
@@ -75,10 +76,11 @@ export function FlagClaim({ claimId, claimText, className }: { claimId: string; 
       mode={{ kind: "claim_flag", claimId, claimText }}
       label={fill(copy.flagLabel, { claim: short })}
       className={cn(
-        "inline-flex min-h-6 items-center font-mono text-[11px] text-[var(--ink-muted,var(--muted-foreground))] underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "touch-h inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--rule-soft,var(--border))] bg-[var(--surface,var(--muted))] px-2.5 font-mono text-[11px] font-medium text-[var(--ink-soft,var(--foreground))] hover:border-[var(--ink,var(--foreground))]/35 hover:bg-[var(--paper-2,var(--muted))] hover:text-[var(--ink,var(--foreground))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className,
       )}
     >
+      <Flag className="size-3.5" aria-hidden />
       {copy.flag}
     </PublicSubmissionDialog>
   );

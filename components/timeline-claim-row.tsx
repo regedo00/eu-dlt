@@ -68,7 +68,7 @@ export function TimelineClaimRow({ row }: { row: TimelineRow }) {
               ))}
             </ul>
           ) : null}
-          <p className="flex flex-wrap gap-x-4 gap-y-1">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {source?.url ? (
               <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
                 {copy.readSource}
@@ -82,7 +82,11 @@ export function TimelineClaimRow({ row }: { row: TimelineRow }) {
                 {fill(copy.openEntity, { name: row.from.name })}
               </a>
             ) : null}
-            <FlagClaim claimId={row.claimId} claimText={[row.headline, row.body].filter((part) => part !== "").join(" ")} />
+            <FlagClaim
+              claimId={row.claimId}
+              claimText={[row.headline, row.body].filter((part) => part !== "").join(" ")}
+              className="ms-auto"
+            />
           </p>
           {source ? <p className="font-mono text-xs lg:hidden">{source.shortId || source.title}</p> : null}
         </>
