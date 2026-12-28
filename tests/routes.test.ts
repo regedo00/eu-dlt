@@ -86,6 +86,8 @@ test("the privacy page matches the about layout and documents the live stack", (
   assert.match(page, /lg:grid-cols-\[12rem_minmax\(0,1fr\)\]/);
   assert.match(page, /break-words/);
   assert.match(page, /<h2 className="min-w-0 font-mono/);
+  assert.match(page, /first:pt-0/);
+  assert.match(page, /<ul className="max-w-3xl min-w-0">/);
   assert.equal(page.includes("font-display text-[clamp(32px,3.4vw,48px)]"), false);
   assert.equal(catalog.nav.privacy, "Privacy");
   assert.equal(catalog.seo.privacyTitle, "Privacy · DLT in Europe");

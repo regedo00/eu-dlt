@@ -52,11 +52,11 @@ export default function PrivacyPage() {
         </div>
       </div>
       <section className="border-t-[1.5px] border-[var(--ink)] px-4 py-8 lg:px-8">
-        <ul className="max-w-3xl min-w-0 border-t-[1.5px] border-[var(--ink)]">
+        <ul className="max-w-3xl min-w-0">
           {rows.map((row) => (
             <li
               key={row.label}
-              className="grid grid-cols-1 gap-1.5 border-b border-[var(--rule-soft)] py-4 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8"
+              className="grid grid-cols-1 gap-1.5 border-b border-[var(--rule-soft)] py-4 first:pt-0 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8"
             >
               <h2 className="min-w-0 font-mono text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase">
                 {row.label}
