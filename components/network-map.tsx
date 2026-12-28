@@ -638,12 +638,17 @@ export function NetworkMap({
   function labelLayer(id: string): number {
     if (id === selected) return 3;
     if (id === hovered) return 2;
+    if (isSearchHit(id)) return 1;
     return isPriority(id) ? 1 : 0;
   }
 
+  /** Always-drawn labels: label-mode "all", or the selected / hovered node. */
   function isPriority(id: string): boolean {
     if (labelMode === "all") return true;
-    if (id === selected || id === hovered) return true;
+    return id === selected || id === hovered;
+  }
+
+  function isSearchHit(id: string): boolean {
     return needle !== "" && matched.has(id);
   }
 
@@ -660,6 +665,7 @@ export function NetworkMap({
       const x = force?.x;
       const y = force?.y;
       if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const pinned = node.id === selected || node.id === hovered;
       candidates.push({
         id: node.id,
         x,
@@ -668,8 +674,10 @@ export function NetworkMap({
         name: node.name,
         degree: degrees.get(node.id) ?? 0,
         priority: isPriority(node.id),
+        searchMatch: isSearchHit(node.id) && !pinned,
         neighbor: neighbors.has(node.id),
         selected: node.id === selected,
+        hovered: node.id === hovered,
       });
     }
     const next = placeLabels(candidates, px, scale);
@@ -1033,6 +1041,8 @@ export function NetworkMap({
                     .map((node) => {
                       const radius = nodeRadius(degrees.get(node.id) ?? 0);
                       const priority = isPriority(node.id);
+                      // Search hits go through placeLabels collision avoidance; only
+                      // pinned / label-mode-all labels bypass that set.
                       const visible = priority || placedIds.has(node.id);
                       return { node, radius, priority, visible };
                     })
