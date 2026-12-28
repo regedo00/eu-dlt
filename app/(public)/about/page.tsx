@@ -75,6 +75,23 @@ export default function AboutPage() {
           </PublicSubmissionDialog>
         </div>
       </section>
+      <section className="border-t-[1.5px] border-[var(--ink)] px-4 py-8 lg:px-8">
+        <h2 className="font-display text-[clamp(32px,3.4vw,48px)] leading-none">{copy.contactTitle}</h2>
+        <div className="mt-3 max-w-3xl min-w-0 text-sm leading-6 text-[var(--ink-soft)]">
+          <p className="break-words">
+            {copy.contactBefore}
+            <a href={`mailto:${copy.contactEmail}`} className="underline underline-offset-4">
+              {copy.contactEmail}
+            </a>
+            {copy.contactAfter}
+          </p>
+          <p className="mt-2">
+            <a href="/privacy" className="underline underline-offset-4">
+              {copy.contactPrivacy}
+            </a>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

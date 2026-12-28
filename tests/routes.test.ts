@@ -59,4 +59,46 @@ test("the about page opens with why it exists, then a short guide", () => {
   );
   assert.equal(ways[1]?.href, ISSUES_URL);
   assert.equal(ways[2]?.href, REPO_URL);
+  assert.match(page, /copy\.contactTitle/);
+  assert.ok(page.indexOf("copy.contributingTitle") < page.indexOf("copy.contactTitle"));
+  assert.equal(catalog.about.contactItems, undefined);
+  assert.equal(catalog.about.contactBefore, "Write to ");
+  assert.equal(catalog.about.contactEmail, "hello@eu-dlt.com");
+  assert.equal(catalog.about.contactAfter, " for questions or feedback.");
+  assert.equal(catalog.about.contactPrivacy, "Privacy policy");
+  assert.match(page, /mailto:\$\{copy\.contactEmail\}/);
+  assert.match(page, /href="\/privacy"/);
+  assert.match(page, /copy\.contactPrivacy/);
+});
+
+test("the privacy page matches the about layout and documents the live stack", () => {
+  const page = readFileSync(join(root, "app/(public)/privacy/page.tsx"), "utf8");
+  const catalog = JSON.parse(readFileSync(join(root, "messages/en.json"), "utf8")) as {
+    privacy: Record<string, string>;
+    seo: Record<string, string>;
+    nav: Record<string, string>;
+  };
+  assert.match(page, /publicPageMetadata/);
+  assert.match(page, /path: "\/privacy"/);
+  assert.match(page, /PRIVACY_TITLE/);
+  assert.match(page, /PRIVACY_DESCRIPTION/);
+  assert.match(page, /messages\(\)\.privacy/);
+  assert.match(page, /lg:grid-cols-\[12rem_minmax\(0,1fr\)\]/);
+  assert.match(page, /break-words/);
+  assert.match(page, /<h2 className="min-w-0 font-mono/);
+  assert.match(page, /first:pt-0/);
+  assert.match(page, /<ul className="max-w-3xl min-w-0">/);
+  assert.equal(page.includes("font-display text-[clamp(32px,3.4vw,48px)]"), false);
+  assert.equal(catalog.nav.privacy, "Privacy");
+  assert.equal(catalog.seo.privacyTitle, "Privacy · DLT in Europe");
+  assert.equal(catalog.privacy.updated, "Last updated: December 28, 2026");
+  assert.equal(catalog.privacy.controllerLinkHref, "mailto:hello@eu-dlt.com");
+  assert.equal(catalog.privacy.controllerLinkLabel, "email hello@eu-dlt.com.");
+  assert.match(catalog.privacy.websiteBody, /advertising trackers/);
+  assert.match(catalog.privacy.mcpBody, /salted SHA-256/);
+  assert.match(catalog.privacy.submissionsBody, /optional note/);
+  assert.equal(catalog.privacy.submissionsBody.includes("optional contact"), false);
+  assert.match(catalog.privacy.adminBody, /Supabase Auth/);
+  assert.match(catalog.privacy.infrastructureBody, /Vercel/);
+  assert.equal(catalog.privacy.rightsLinkHref, "mailto:hello@eu-dlt.com");
 });

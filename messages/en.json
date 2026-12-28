@@ -5,6 +5,7 @@
     "timeline": "Timeline",
     "mcp": "Connect AI",
     "about": "About",
+    "privacy": "Privacy",
     "search": "Search",
     "signIn": "Sign in",
     "menu": "Menu",
@@ -488,6 +489,8 @@
     "timelineDescription": "What's new in DLT in Europe. Every relevant item, newest first.",
     "aboutTitle": "About · DLT in Europe",
     "aboutDescription": "What EU-DLT is, where its claims come from, and who runs the project.",
+    "privacyTitle": "Privacy · DLT in Europe",
+    "privacyDescription": "How EU-DLT handles data on the public site, the MCP server, and public submissions.",
     "mcpTitle": "Connect AI · EU-DLT",
     "mcpDescription": "Add EU-DLT to Claude, ChatGPT or Gemini for free, and ask about DLT and tokenization in Europe. Answers draw on official sources, each linked to its document."
   },
@@ -579,7 +582,36 @@
         "href": "https://github.com/regedo00/eu-dlt",
         "linkLabel": "Open a pull request."
       }
-    ]
+    ],
+    "contactTitle": "Contact",
+    "contactBefore": "Write to ",
+    "contactEmail": "hello@eu-dlt.com",
+    "contactAfter": " for questions or feedback.",
+    "contactPrivacy": "Privacy policy"
+  },
+  "privacy": {
+    "kicker": "Privacy",
+    "heading": "How EU-DLT handles data",
+    "intro": "This page describes what the live EU-DLT site and MCP server store. It is written for the stack that runs today, not as generic legal boilerplate.",
+    "updated": "Last updated: December 28, 2026",
+    "controllerTitle": "Who is responsible",
+    "controllerBody": "EU-DLT is an independent project operated by Edoardo Reggiani in Italy. For privacy questions, deletion requests, or anything else,",
+    "controllerLinkHref": "mailto:hello@eu-dlt.com",
+    "controllerLinkLabel": "email hello@eu-dlt.com.",
+    "websiteTitle": "The public website",
+    "websiteBody": "eu-dlt.com is a read-only reference map and timeline of approved claims. Browsing it does not require an account. The public pages do not use advertising trackers or third-party marketing or analytics cookies.",
+    "mcpTitle": "The public MCP server",
+    "mcpBody": "The public Connect AI endpoint is read-only. It does not require authentication, and tool calls do not ask for personal data. To limit abuse, the server keeps short-lived per-client rate-limit counters. The client IP is stored only as a salted SHA-256 hash (never the raw address) and is discarded after a short window.",
+    "submissionsTitle": "Public submissions",
+    "submissionsBody": "If you use Suggest a source or Flag, the site stores what you send for editorial review: the kind of submission, the source URL when you provide one, the claim id when you flag a claim, an optional entity or topic hint, an optional note, and the page path where you sent it. A salted hash of your IP is stored only to limit repeated submissions. There is no separate contact field; the form asks you not to include personal data in the note.",
+    "adminTitle": "Admin sign-in",
+    "adminBody": "The /login page is only for authorised editors. When an editor signs in, Supabase Auth sets session cookies for that editor. Public visitors are not signed in.",
+    "infrastructureTitle": "Infrastructure and logs",
+    "infrastructureBody": "The site is hosted on Vercel. The database and authentication run on Supabase. Standard infrastructure and HTTP logs may temporarily record IP addresses and request metadata for security and reliability.",
+    "rightsTitle": "Your rights",
+    "rightsBody": "To ask for access to a submission you sent, or to ask for it to be deleted,",
+    "rightsLinkHref": "mailto:hello@eu-dlt.com",
+    "rightsLinkLabel": "email hello@eu-dlt.com."
   },
   "submissions": {
     "suggest": "Suggest a source",

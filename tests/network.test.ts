@@ -434,6 +434,8 @@ test("the page keeps the secret key and the draft graph off the reader", () => {
   const catalog = readFileSync(join(root, "messages/en.json"), "utf8");
   assert.equal(footer.includes("copy.footer.legal"), true);
   assert.equal(catalog.includes("Not legal advice"), true);
+  assert.equal(footer.includes('href="/privacy"'), true);
+  assert.equal(footer.includes("copy.nav.privacy"), true);
   assert.equal(footer.includes("href={REPO_URL}"), true);
   assert.equal(footer.includes("dlt-finance"), false);
   assert.equal(REPO_URL, "https://github.com/regedo00/eu-dlt");

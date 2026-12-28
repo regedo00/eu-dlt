@@ -14,6 +14,8 @@ export const TIMELINE_TITLE = copy.seo.timelineTitle;
 export const TIMELINE_DESCRIPTION = copy.seo.timelineDescription;
 export const ABOUT_TITLE = copy.seo.aboutTitle;
 export const ABOUT_DESCRIPTION = copy.seo.aboutDescription;
+export const PRIVACY_TITLE = copy.seo.privacyTitle;
+export const PRIVACY_DESCRIPTION = copy.seo.privacyDescription;
 export const MCP_TITLE = copy.seo.mcpTitle;
 export const MCP_DESCRIPTION = copy.seo.mcpDescription;
 
@@ -87,7 +89,7 @@ export function robotsConfig(env: Env = process.env): {
 
 export function sitemapEntries(graph: Pick<NetworkGraph, "nodes">): string[] {
   const entities = graph.nodes.map((node) => `/entity/${node.id}`).sort();
-  return ["/", "/mcp", "/map", "/timeline", "/about", ...entities];
+  return ["/", "/mcp", "/map", "/timeline", "/about", "/privacy", ...entities];
 }
 
 const GOVERNMENT = new Set(["EU institution", "National authority", "Central bank", "International body"]);
