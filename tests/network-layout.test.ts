@@ -4,8 +4,10 @@ import {
   createMapSimulation,
   fitView,
   labelBox,
+  labelPlacementRank,
   labelScreenSize,
   labelTextStyle,
+  labelsOverlap,
   nodeRadius,
   panIntoView,
   parseLabelsParam,
@@ -21,6 +23,43 @@ import {
 
 function candidate(id: string, x: number, degree: number, priority = false, name = id): LabelCandidate {
   return { id, x, y: 0, radius: 8, name, degree, priority };
+}
+
+/** Six-plus search hits stacked on a hub, the case that used to pile labels on /map. */
+function denseSearchHub(count = 8): LabelCandidate[] {
+  const matches = Array.from({ length: count }, (_, index): LabelCandidate => {
+    // Cluster the first six on top of the hub; park the rest farther out so at
+    // least one search hit can still win a free box after collision resolution.
+    const clustered = index < 6;
+    return {
+      id: `hit${index}`,
+      x: clustered ? index * 4 : 160 + (index - 6) * 80,
+      y: clustered ? (index % 3) * 3 : 0,
+      radius: 8,
+      name: `Match Entity ${index}`,
+      degree: count - index,
+      priority: false,
+      searchMatch: true,
+    };
+  });
+  return [
+    { ...candidate("hub", 0, 40, false, "Selected hub"), selected: true, priority: true },
+    ...matches,
+  ];
+}
+
+function visibleBoxesOverlap(nodes: readonly LabelCandidate[], placed: ReadonlySet<string>, zoom: number): boolean {
+  const drawn = nodes.filter((node) => placed.has(node.id));
+  for (let i = 0; i < drawn.length; i += 1) {
+    for (let j = i + 1; j < drawn.length; j += 1) {
+      const left = drawn[i]!;
+      const right = drawn[j]!;
+      // Pinned labels may overlap each other; everything else must stay clear.
+      if ((left.selected || left.hovered) && (right.selected || right.hovered)) continue;
+      if (labelsOverlap(left, right, 13, zoom)) return true;
+    }
+  }
+  return false;
 }
 
 test("auto labels keep the highest degree and skip a colliding neighbour", () => {
@@ -251,7 +290,9 @@ test("neighbours rank by degree and ahead of a busier node that is not linked", 
 });
 
 test("the selected and the hovered label are drawn even inside a crowd", () => {
-  const nodes = hubLabels().map((node) => (node.id === "n1" ? { ...node, x: 2, y: 2, priority: true } : node));
+  const nodes = hubLabels().map((node) =>
+    node.id === "n1" ? { ...node, x: 2, y: 2, priority: true, hovered: true } : node,
+  );
   const placed = placeLabels(nodes, 13, 0.5);
   assert.equal(placed.has("hub"), true);
   assert.equal(placed.has("n1"), true);
@@ -262,6 +303,67 @@ test("the selected label reserves the larger box it is drawn with", () => {
   const picked = labelBox({ ...candidate("a", 0, 1, true, "European authority"), selected: true }, 13, 1);
   assert.ok(picked.w > plain.w);
   assert.ok(picked.h > plain.h);
+});
+
+test("dense hub search matches produce no overlapping visible label boxes", () => {
+  const nodes = denseSearchHub(8);
+  const placed = placeLabels(nodes, 13, 1);
+  assert.equal(placed.has("hub"), true);
+  assert.ok(placed.size >= 2);
+  assert.ok(placed.size < nodes.length, "at least one overlapping search hit is hidden");
+  assert.equal(visibleBoxesOverlap(nodes, placed, 1), false);
+});
+
+test("hovered, selected, and search-match labels beat lower-degree neighbours", () => {
+  assert.ok(labelPlacementRank({ ...candidate("a", 0, 1), selected: true }) > labelPlacementRank({ ...candidate("b", 0, 1), searchMatch: true }));
+  assert.ok(labelPlacementRank({ ...candidate("a", 0, 1), hovered: true }) > labelPlacementRank({ ...candidate("b", 0, 1), searchMatch: true }));
+  assert.ok(labelPlacementRank({ ...candidate("a", 0, 1), searchMatch: true }) > labelPlacementRank({ ...candidate("b", 0, 99), neighbor: true }));
+  assert.ok(labelPlacementRank({ ...candidate("a", 0, 1), searchMatch: true }) > labelPlacementRank(candidate("b", 0, 99)));
+
+  const nodes: LabelCandidate[] = [
+    { ...candidate("picked", 0, 2, true, "Picked"), selected: true },
+    { ...candidate("hover", 1, 2, true, "Hover"), hovered: true },
+    { ...candidate("hit", 2, 5, false, "Search hit"), searchMatch: true },
+    { ...candidate("near", 3, 40, false, "Busy neighbour"), neighbor: true },
+    candidate("quiet", 4, 1, false, "Quiet"),
+  ];
+  // All boxes collide at this spacing; only pinned labels are forced through.
+  const placed = placeLabels(nodes, 13, 1);
+  assert.equal(placed.has("picked"), true);
+  assert.equal(placed.has("hover"), true);
+  assert.equal(placed.has("hit"), false);
+  assert.equal(placed.has("near"), false);
+  assert.equal(placed.has("quiet"), false);
+
+  // With room for one contested label, the search hit wins over the higher-degree neighbour.
+  const spaced: LabelCandidate[] = [
+    { ...candidate("picked", 0, 2, true, "Picked"), selected: true },
+    { ...candidate("hit", 80, 5, false, "Search hit"), searchMatch: true },
+    { ...candidate("near", 82, 40, false, "Busy neighbour"), neighbor: true },
+  ];
+  const room = placeLabels(spaced, 13, 1);
+  assert.equal(room.has("picked"), true);
+  assert.equal(room.has("hit"), true);
+  assert.equal(room.has("near"), false);
+});
+
+test("zooming in reveals a search-match label that overlapped at the default view", () => {
+  const nodes: LabelCandidate[] = [
+    { ...candidate("hub", 0, 20, true, "Hub"), selected: true },
+    { ...candidate("near", 30, 4, false, "Near"), searchMatch: true },
+    { ...candidate("far", 200, 3, false, "Far"), searchMatch: true },
+  ];
+  const atFit = placeLabels(nodes, 13, 1);
+  assert.equal(atFit.has("hub"), true);
+  assert.equal(atFit.has("near"), false);
+  assert.equal(atFit.has("far"), true);
+  assert.equal(visibleBoxesOverlap(nodes, atFit, 1), false);
+
+  const zoomed = placeLabels(nodes, 13, 3);
+  assert.equal(zoomed.has("hub"), true);
+  assert.equal(zoomed.has("near"), true);
+  assert.equal(zoomed.has("far"), true);
+  assert.equal(visibleBoxesOverlap(nodes, zoomed, 3), false);
 });
 
 const canvas = { left: 100, top: 50, right: 1100, bottom: 750 };
