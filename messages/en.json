@@ -584,21 +584,10 @@
       }
     ],
     "contactTitle": "Contact",
-    "contactBody": "Questions, corrections, or privacy and data requests go to the same address.",
-    "contactItems": [
-      {
-        "label": "Email",
-        "body": "Write to",
-        "href": "mailto:hello@eu-dlt.com",
-        "linkLabel": "hello@eu-dlt.com."
-      },
-      {
-        "label": "Privacy",
-        "body": "How the site handles data is on the",
-        "href": "/privacy",
-        "linkLabel": "Privacy page."
-      }
-    ]
+    "contactBefore": "Write to ",
+    "contactEmail": "hello@eu-dlt.com",
+    "contactAfter": " for questions or feedback.",
+    "contactPrivacy": "Privacy policy"
   },
   "privacy": {
     "kicker": "Privacy",
