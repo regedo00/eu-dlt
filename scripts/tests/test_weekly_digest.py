@@ -19,7 +19,9 @@ from theme_config import load_theme_config  # noqa: E402
 from weekly_digest import (  # noqa: E402
     AI_CLAIM_BODY_LIMIT,
     AI_INPUT_MAX_CHARS,
+    DIGEST_USER_AGENT,
     ClaimRow,
+    DigestError,
     DigestPayload,
     EntityBrief,
     HttpResponse,
@@ -472,6 +474,33 @@ class ResendTests(unittest.TestCase):
         self.assertEqual(payload["html"], "<p>hi</p>")
         self.assertEqual(payload["text"], "hi")
 
+    def test_send_sets_user_agent_and_accept(self) -> None:
+        seen_headers: dict[str, str] = {}
+
+        def exchange(request, timeout):  # noqa: ANN001
+            # urllib stores User-Agent as "User-agent" via str.capitalize().
+            seen_headers["user_agent"] = request.get_header("User-agent") or ""
+            seen_headers["accept"] = request.get_header("Accept") or ""
+            auth = request.get_header("Authorization")
+            self.assertTrue(auth.startswith("Bearer "))
+            self.assertNotIn("secret-key", request.data.decode("utf-8"))
+            return HttpResponse(200, b'{"id":"email_1"}')
+
+        send_resend_email(
+            build_resend_payload(
+                from_email="digest@eu-dlt.com",
+                to_emails=["a@example.com"],
+                subject="Subj",
+                html_body="<p>hi</p>",
+                text_body="hi",
+            ),
+            api_key="secret-key",
+            exchange=exchange,
+        )
+        self.assertEqual(seen_headers["user_agent"], DIGEST_USER_AGENT)
+        self.assertNotIn("Python-urllib", seen_headers["user_agent"])
+        self.assertEqual(seen_headers["accept"], "application/json")
+
     def test_send_and_dry_run_skip(self) -> None:
         seen: list[object] = []
 
@@ -499,6 +528,49 @@ class ResendTests(unittest.TestCase):
         with patch("weekly_digest.send_resend_email") as mocked:
             # Simulate dry-run by not calling send at all.
             self.assertEqual(mocked.call_count, 0)
+
+    def test_non_2xx_surfaces_redacted_error_detail(self) -> None:
+        api_key = "re_live_super_secret_key_xyz"
+        draft_html = "<p>DRAFT_BODY_MUST_NOT_LEAK</p>"
+
+        def exchange(request, timeout):  # noqa: ANN001
+            return HttpResponse(
+                403,
+                json.dumps(
+                    {
+                        "name": "validation_error",
+                        "message": (
+                            f"Domain not verified for digest@eu-dlt.com. "
+                            f"key={api_key}"
+                        ),
+                        "statusCode": 403,
+                    }
+                ).encode("utf-8"),
+            )
+
+        with patch.dict("os.environ", {"RESEND_API_KEY": api_key}):
+            with self.assertRaises(DigestError) as raised:
+                send_resend_email(
+                    build_resend_payload(
+                        from_email="digest@eu-dlt.com",
+                        to_emails=["ops@eu-dlt.com"],
+                        subject="Subj",
+                        html_body=draft_html,
+                        text_body="DRAFT_BODY_MUST_NOT_LEAK",
+                    ),
+                    api_key=api_key,
+                    exchange=exchange,
+                )
+        message = str(raised.exception)
+        self.assertTrue(message.startswith("resend-http-403:"))
+        self.assertIn("validation_error", message)
+        self.assertIn("Domain not verified", message)
+        self.assertIn("statusCode=403", message)
+        self.assertNotIn(api_key, message)
+        self.assertNotIn("digest@eu-dlt.com", message)
+        self.assertNotIn("ops@eu-dlt.com", message)
+        self.assertNotIn("DRAFT_BODY_MUST_NOT_LEAK", message)
+        self.assertLessEqual(len(message), 40 + 300)
 
 
 class AiWarningTests(unittest.TestCase):
