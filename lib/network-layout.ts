@@ -76,36 +76,34 @@ export type LabelCandidate = {
   radius: number;
   name: string;
   degree: number;
-  /**
-   * Always drawn, even when the box overlaps another label.
-   * Used for label-mode "all" and for the selected / hovered node.
-   */
+  /** Always drawn, even when the box overlaps another label. Used by the "all" label mode. */
   priority: boolean;
-  /** Direct search hit. Placed early, but skipped when the box overlaps one already kept. */
-  searchMatch?: boolean;
   /** Linked to the selected node. Placed before the other labels, but never over one. */
   neighbor?: boolean;
-  /** Drawn larger and bold, so its box is larger too. Always kept visible. */
+  /** Drawn larger and bold, so its box is larger too. Always drawn. */
   selected?: boolean;
-  /** Pointer is over this node. Always kept visible. */
+  /** The pointer is over the node. Always drawn. */
   hovered?: boolean;
+  /** Search hit strength from `searchMatchRank`. Placed first, but never over another label. */
+  match?: number;
 };
+
+/**
+ * How closely a search hit matches: 3 when the name or an alias equals the query,
+ * 2 when one contains it, 1 when the hit comes from the node's kind, place or claims.
+ */
+export function searchMatchRank(node: { name: string; aliases?: readonly string[] }, query: string): number {
+  const needle = query.trim().toLowerCase();
+  if (needle === "") return 0;
+  const names = [node.name, ...(node.aliases ?? [])].map((name) => name.trim().toLowerCase());
+  if (names.includes(needle)) return 3;
+  return names.some((name) => name.includes(needle)) ? 2 : 1;
+}
 
 type LabelBox = { x: number; y: number; w: number; h: number };
 
 function boxesOverlap(left: LabelBox, right: LabelBox): boolean {
   return left.x < right.x + right.w && left.x + left.w > right.x && left.y < right.y + right.h && left.y + left.h > right.y;
-}
-
-/** True when two label candidates' boxes overlap at the given zoom. */
-export function labelsOverlap(
-  left: LabelCandidate,
-  right: LabelCandidate,
-  screenPx: number,
-  zoom: number,
-  pad = 4,
-): boolean {
-  return boxesOverlap(labelBox(left, screenPx, zoom, pad), labelBox(right, screenPx, zoom, pad));
 }
 
 /** Label box in graph units. Screen size stays constant because the font is divided by zoom. */
@@ -123,27 +121,10 @@ export function labelBox(node: LabelCandidate, screenPx: number, zoom: number, p
   };
 }
 
-function isPinnedLabel(node: LabelCandidate): boolean {
-  return node.selected === true || node.hovered === true;
-}
-
 /**
- * Sort key for collision-resolved labels. Higher wins: pinned (selected/hovered), then
- * direct search matches, then label-mode priority, then neighbours, then degree.
- */
-export function labelPlacementRank(node: LabelCandidate): number {
-  if (isPinnedLabel(node)) return 4;
-  if (node.searchMatch === true) return 3;
-  if (node.priority) return 2;
-  if (node.neighbor === true) return 1;
-  return 0;
-}
-
-/**
- * Greedy labels with deterministic collision avoidance.
- * Selected and hovered labels are always kept (they may overlap each other).
- * Other labels — including search matches — are kept only when their box is free,
- * preferring search matches, then priority / neighbours, then higher degree.
+ * Greedy labels, highest degree first. Selected, hovered and priority labels are kept even
+ * when they overlap. The closest search hits come next, then neighbours of the selected node,
+ * then the rest. Each of those is skipped when its box would hit one already placed.
  */
 export function placeLabels(
   nodes: readonly LabelCandidate[],
@@ -152,31 +133,24 @@ export function placeLabels(
   pad = 4,
 ): Set<string> {
   const byRank = (left: LabelCandidate, right: LabelCandidate) =>
-    labelPlacementRank(right) - labelPlacementRank(left) ||
-    right.degree - left.degree ||
-    left.id.localeCompare(right.id);
-
-  const pinned = nodes.filter(isPinnedLabel).sort(byRank);
-  // label-mode "all" (and legacy priority-only callers): force-draw, may overlap.
-  const forced = nodes
-    .filter((node) => node.priority && !isPinnedLabel(node))
-    .sort(byRank);
-  const contested = nodes
-    .filter((node) => !node.priority && !isPinnedLabel(node))
-    .sort(byRank);
-
+    right.degree - left.degree || left.id.localeCompare(right.id);
+  const pinned = (node: LabelCandidate) => node.priority || node.selected === true || node.hovered === true;
+  const priority = nodes.filter(pinned).sort(byRank);
+  const rest = nodes
+    .filter((node) => !pinned(node))
+    .sort(
+      (left, right) =>
+        (right.match ?? 0) - (left.match ?? 0) ||
+        Number(right.neighbor === true) - Number(left.neighbor === true) ||
+        byRank(left, right),
+    );
   const boxes: LabelBox[] = [];
   const ids = new Set<string>();
-
-  for (const node of pinned) {
+  for (const node of priority) {
     ids.add(node.id);
     boxes.push(labelBox(node, screenPx, zoom, pad));
   }
-  for (const node of forced) {
-    ids.add(node.id);
-    boxes.push(labelBox(node, screenPx, zoom, pad));
-  }
-  for (const node of contested) {
+  for (const node of rest) {
     const box = labelBox(node, screenPx, zoom, pad);
     if (boxes.some((other) => boxesOverlap(box, other))) continue;
     ids.add(node.id);
